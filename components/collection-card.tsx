@@ -2,50 +2,52 @@ import { Pressable, View } from 'react-native';
 
 import { CollectionImage } from '@/components/collection-image';
 import { CollectionTags } from '@/components/collection-tags';
-import { PixelText } from '@/components/pixel/pixel-ui';
-import {
-  formatCollectionNo,
-  isCollectionCurrent,
-  isCollectionDiscovered,
-  type CollectionEntry,
-} from '@/constants/collection';
+import { walkColor } from '@/components/walking/walk-assets';
+import { WalkText } from '@/components/walking/walk-text';
+import { COLLECTION_TEXT, formatCollectionNo, type CollectionEntry } from '@/constants/collection';
 import { pixel } from '@/constants/pixel-theme';
 import { useResponsive } from '@/hooks/use-responsive';
+
+const CURRENT_BG = '#FFE2C7';
 
 export function CollectionCard({
   entry,
   width,
+  discovered,
+  current,
   onPress,
 }: {
   entry: CollectionEntry;
   width: number;
+  discovered: boolean;
+  current: boolean;
   onPress: (entry: CollectionEntry) => void;
 }) {
   const { scale } = useResponsive();
-  const discovered = isCollectionDiscovered(entry);
-  const current = discovered && isCollectionCurrent(entry);
   const padding = scale(10);
   const borderWidth = scale(current ? 4 : pixel.border);
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={discovered ? entry.name : `${formatCollectionNo(entry.no)} 미발견`}
+      accessibilityLabel={`${formatCollectionNo(entry.no)} ${discovered ? entry.name : COLLECTION_TEXT.notMet}${current ? `, ${COLLECTION_TEXT.current}` : ''}`}
       onPress={() => onPress(entry)}
       style={({ pressed }) => ({
         width,
         padding,
         gap: scale(6),
-        backgroundColor: pixel.panel,
+        backgroundColor: current ? CURRENT_BG : walkColor.white,
         borderWidth,
-        borderColor: current ? pixel.tangerine : pixel.ink,
+        borderColor: current ? pixel.tangerine : walkColor.black,
         opacity: pressed ? 0.85 : 1,
       })}>
       <CollectionImage entry={entry} discovered={discovered} size={width - padding * 2 - borderWidth * 2} />
-      <PixelText size={11} color={pixel.muted}>
+      <WalkText size={11} color={walkColor.grayText}>
         {formatCollectionNo(entry.no)}
-      </PixelText>
-      <PixelText size={15}>{discovered ? entry.name : '???'}</PixelText>
+      </WalkText>
+      <WalkText size={15} color={discovered ? walkColor.ink : walkColor.grayText}>
+        {discovered ? entry.name : COLLECTION_TEXT.unknownName}
+      </WalkText>
       <View style={{ minHeight: scale(24) }}>{discovered ? <CollectionTags tags={entry.tags} /> : null}</View>
     </Pressable>
   );

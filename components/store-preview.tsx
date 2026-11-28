@@ -39,7 +39,7 @@ const SHADOW_ROWS: [number, number][] = [
   [7, 31],
 ];
 const SHADOW_COLOR = 'rgba(26,21,32,0.22)';
-const COLLECTION_ROUTE = '/collection' as Href;
+const COLLECTION_ROUTE = '/collection?from=store' as Href;
 const CELL = 32;
 const SEA_BLOCK_CELLS = 8;
 const SEA_COLOR = '#32b5b3';

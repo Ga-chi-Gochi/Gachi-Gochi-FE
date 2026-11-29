@@ -206,6 +206,193 @@ XP가 모이면 레벨업하고, 화산재 연출 뒤 섬이 넓어집니다 (�
 | 걷기 | HealthKit / Health Connect |
 | 봉그깅 | expo-camera, Gemini (`@google/genai`) |
 | 상태 | AsyncStorage, 로컬 PlayState |
+| API | FastAPI (Python) — **예정** |
+| BaaS / DB | Supabase (Auth · Postgres · Storage) — **예정** |
+
+요약 문서: **[docs/architecture.md](docs/architecture.md)** · 편집용 HTML: [docs/architecture-diagram.html](docs/architecture-diagram.html)
+
+---
+
+## 아키텍처 설계
+
+프로젝트를 처음 보는 분을 기준으로, **한 장 구성도 → 읽는 법 → 설계 근거** 순으로 정리합니다.
+
+### 0. 한 장으로 보기
+
+![가치고치 시스템 아키텍처](docs/architecture-overview-ai-v2.jpg)
+
+| 표기 | 의미 |
+|------|------|
+| 실선 박스 · 실선 화살표 | 지금 앱에서 동작하는 부분 |
+| 점선 박스 · 점선 화살표 · `PLANNED` | 예정 (FastAPI / Supabase / 서버 배포) |
+
+**왼쪽 → 오른쪽 흐름**
+
+1. **Mobile** — 사용자가 폰에서 앱을 실행합니다 (`HTTPS`).
+2. **Expo App** — 화면·상태·게임이 여기에 모입니다.
+   - `Expo` / `React Native` / `Expo Router` / `TypeScript` — 앱 뼈대
+   - `Phaser` (WebView) ↔ `PlayState` — 섬 게임과 앱 UI를 `postMessage`로 연결
+   - `AsyncStorage` — **현재 진실의 원천(SoT)**. 온보딩·섬·걷기·보상은 기기 로컬에 저장
+   - `Gemini` — 봉그깅 쓰레기 판별
+   - `HealthKit` / Health Connect — 걷기 데이터
+3. **Backend (예정)** — `Expo App --REST--> FastAPI --DB--> Supabase`  
+   계정·동기화·보상 권위를 서버로 옮길 자리입니다. (`Auth` · `Postgres` · `Storage`)
+4. **하단 빌드** — `EAS` → `iOS · Android` → `Expo App` → (예정) `Server Deploy`
+
+지금은 **로컬 우선**입니다. 서버 연동 전에는 AsyncStorage만으로 플레이가 되고, 연동 후에는 서버가 권위·로컬은 캐시가 됩니다. API 자리는 `lib/*-api.ts` + `EXPO_PUBLIC_API_URL` 에 준비돼 있습니다.
+
+### 1. 요구사항 · 가정
+
+| 구분 | 내용 |
+|------|------|
+| 문제 | 환경 실천(걷기·쓰레기 줍기)이 지속되기 어렵다 |
+| 목표 | 실천 → 보상(귤·XP) → 섬·고치 성장으로 습관을 게임화 |
+| 핵심 기능 | 온보딩, 섬(Phaser), 걷기, 봉그깅(Gemini), 모험, 상점·도감, (예정) 계정 동기화 |
+| 가정 | 소규모 팀(학부·부트캠프 수준), MVP는 **로컬 우선 → FastAPI/Supabase 연동**, 초기 사용자는 수백 명대, 월 인프라 비용은 최소화(Supabase free/pro + FastAPI 단일 인스턴스) |
+| 미정 | 배포 URL, 푸시·소셜 로그인 필수 여부 — 확정되면 이 섹션만 갱신 |
+
+아키텍처에 영향 큰 점: **보상 권위는 서버로**, 섬 연출은 **클라(Phaser)**, 건강·카메라는 **네이티브**, 봉그깅 AI는 **Gemini**.
+
+### 2. 스타일 선정
+
+**모듈러 모놀리스 (FastAPI 한 서비스 + Supabase)** 를 고릅니다.
+
+| 후보 | 왜 지금 아닌가 |
+|------|----------------|
+| 마이크로서비스 | 팀·일정 대비 운영 비용이 큼 |
+| 순수 BaaS만 (Edge Function만) | 보상·탐험 RNG·일일 한도 등 비즈니스 로직이 FastAPI에 모이는 편이 명확 |
+| 풀 클라만 | 계정·부정 사용·멀티 디바이스에 취약 → 연동 단계에서 서버 권위 필요 |
+
+대안: 초기에 Supabase RLS + Edge만 쓰고 FastAPI를 나중에 넣는 것도 가능하나, 이미 `lib/*-api.ts` 스텁이 있으므로 **FastAPI를 게이트웨이로** 두는 구성이 이 레포와 맞습니다.
+
+### 3. 시스템 구성 (요약)
+
+```mermaid
+flowchart LR
+  U[유저 모바일] --> App[Expo App]
+  App --> Phaser[Phaser WebView]
+  App --> AS[AsyncStorage]
+  App --> HK[HealthKit / Health Connect]
+  App --> Cam[Camera]
+  Cam --> Gem[Gemini]
+  App -->|REST JWT 예정| API[FastAPI]
+  API --> SB[(Supabase\nAuth / Postgres / Storage)]
+```
+
+구성도 이미지·레이어 표: [docs/architecture.md](docs/architecture.md)
+
+### 4. 기술 스택
+
+| 영역 | 선택 | 이유 | 대안 |
+|------|------|------|------|
+| 프론트 | Expo / RN / Expo Router | 이미 구현·EAS 배포 | Flutter (재작성 비용 큼) |
+| 섬 | Phaser 3 + WebView | 픽셀·연출 자유도 | RN Skia만 (이관 비용) |
+| API | FastAPI | 팀 선택·OpenAPI·비동기 | Nest / Django |
+| DB·Auth | Supabase Postgres + Auth | 인증·DB·Storage 일체 | 자체 Postgres + Firebase Auth |
+| 로컬 | AsyncStorage | 오프라인·연동 전 기본 | SQLite (복잡도↑) |
+| AI | Gemini | 봉그깅 판별 이미 연동 | 서버 경유 Gemini (키 노출↓, 추후 권장) |
+| 배포(앱) | EAS | iOS/Android 클라우드 빌드 | 로컬 Xcode만 |
+| 배포(API) | (가정) Render / Fly / Railway 단일 인스턴스 | 비용·단순 | AWS ECS (과설계) |
+| 관측 | 앱 로그 + Supabase 대시보드 → 이후 Sentry | MVP 단순 | Datadog 등 |
+
+### 5. 데이터 (핵심)
+
+서버 연동 시 Postgres에 둘 핵심 엔티티(초안):
+
+```mermaid
+erDiagram
+  profiles ||--o| play_states : has
+  profiles ||--o{ walking_days : logs
+  profiles ||--o{ bongging_certs : logs
+  profiles ||--o{ explore_trips : sends
+  profiles ||--o{ inventory_items : owns
+  play_states {
+    uuid user_id PK
+    int growth_level
+    int coins
+    int xp
+    jsonb unlocked_zones
+  }
+  walking_days {
+    date day
+    int steps
+    jsonb claimed_tiers
+  }
+```
+
+- **일관성**: 보상 지급은 FastAPI 트랜잭션(또는 DB 함수)에서 **멱등 키**(유저+날짜+티어)로 처리. 클라는 낙관적 UI 후 서버 결과로 보정.
+- 연동 전: 진실의 원천 = AsyncStorage. 연동 후: **서버가 권위**, 로컬은 캐시.
+
+### 6. 모듈 · API (초안)
+
+| 모듈 | 책임 |
+|------|------|
+| Auth | 가입·로그인·JWT (Supabase Auth ↔ 앱 `AUTH_ENABLED`) |
+| Walking | 걸음 동기화·티어 보상 |
+| Bongging | 인증 횟수·XP (이미지 판별은 클라 Gemini → 추후 서버 프록시 권장) |
+| Explore | 파견·만료·보상 롤 |
+| Island / Play | 성장·구역·착용·인벤 동기화 |
+| Collection / Shop | 도감 해금·구매 검증 |
+
+핵심 API (예시):
+
+- `POST /auth/...` (또는 Supabase 클라 SDK 직접 + FastAPI는 user JWT 검증)
+- `POST /walking/records`
+- `POST /bongging/certifications`
+- `POST /explore/trips` · `POST /explore/trips/{id}/claim`
+- `GET/PUT /play-state`
+
+FE 스텁: `lib/walking-api.ts`, `lib/explore-api.ts` → 베이스 `EXPO_PUBLIC_API_URL`.
+
+BE 디렉터리 예시:
+
+```text
+app/
+  main.py
+  api/          # routers: walking, explore, bongging, play
+  core/         # settings, security(JWT)
+  services/     # 보상·탐험 로직
+  db/           # supabase client
+```
+
+### 7. 비기능
+
+| 항목 | 전략 |
+|------|------|
+| 확장성 | MVP는 수직 확장(인스턴스 1). 병목은 Gemini·DB 쿼리부터 |
+| 성능 | 섬은 로컬 렌더. API는 보상·동기화만. 목표: 동기화 API p95 &lt; 1s (가정) |
+| 가용성 | Supabase managed + API 재시작. 오프라인 시 로컬 플레이 유지 |
+| 보안 | 보상·구매는 서버 검증. Gemini 키는 가능하면 서버 프록시. HTTPS·JWT |
+| 장애 | API 실패 시 로컬 큐/재시도, 사용자에게는 “나중에 동기화” |
+
+### 8. 배포 · 운영
+
+| 환경 | 앱 | API / DB |
+|------|-----|----------|
+| local | Expo dev / `expo run:*` | FastAPI localhost + Supabase 프로젝트(dev) |
+| preview | EAS preview | staging API URL |
+| production | EAS production | prod API + prod Supabase |
+
+로깅: FastAPI stdout → 호스트 로그. 이후 Sentry(앱·API). 알림은 치명 오류만.
+
+### 9. 리스크 · 트레이드오프
+
+| 리스크 | 완화 |
+|--------|------|
+| Gemini 키 클라 노출 | 서버 프록시로 이전 |
+| 로컬↔서버 상태 충돌 | 서버 last-write / 버전 필드, 보상은 서버 멱등 |
+| WebView·라우팅 이슈 (`/` 충돌) | `ISLAND_HOME=/(tabs)/island` 유지 |
+| 과설계 | 큐·MSA·복잡한 CQRS는 MVP에서 제외 |
+
+포기한 것: 실시간 멀티플레이, 마이크로서비스, 초기부터 글로벌 멀티 리전.
+
+### 10. 로드맵
+
+1. **지금 (클라 MVP)** — 로컬 루프 안정화, EAS 빌드, 온보딩·섬·걷기·봉그깅·모험·상점  
+2. **Auth** — Supabase Auth + `AUTH_ENABLED`, 프로필  
+3. **동기화** — FastAPI에 walking / explore / play-state, 멱등 보상  
+4. **강화** — Gemini 서버 프록시, 봉그깅 일일 한도 서버화, Sentry  
+5. **확장** — 푸시·퀘스트·IAP 등 제품 우선순위에 따라
 
 ---
 

@@ -143,7 +143,7 @@ export default function InventoryScreen() {
                           Alert.alert('배치할 수 없어요', '이미 배치됐거나 없는 아이템이에요.');
                           return;
                         }
-                        router.push('/(tabs)');
+                        router.push(ISLAND_HOME);
                       }}
                     />
                   )}

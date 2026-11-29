@@ -7,6 +7,7 @@ import { FigScreen } from '@/components/fig-screen';
 import { TopBar } from '@/components/top-bar';
 import { art } from '@/constants/art';
 import { palette } from '@/constants/palette';
+import { ISLAND_HOME } from '@/constants/routes';
 import { useResponsive } from '@/hooks/use-responsive';
 
 export default function StepsScreen() {
@@ -46,7 +47,7 @@ export default function StepsScreen() {
         </View>
         <Text style={{ textAlign: 'center', fontSize: scale(36), fontWeight: '800', color: palette.tangerineDeep }}>+300p</Text>
         <View style={{ flexDirection: 'row', marginBottom: scale(8) }}>
-          <FigButton label="섬에 반영하기" onPress={() => router.replace('/(tabs)')} />
+          <FigButton label="섬에 반영하기" onPress={() => router.replace(ISLAND_HOME)} />
         </View>
       </View>
     </FigScreen>

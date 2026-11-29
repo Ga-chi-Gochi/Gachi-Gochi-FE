@@ -132,8 +132,20 @@ export function nearForest(stage: IslandStageId, col: number, row: number) {
   return col >= f.col0 && col <= f.col1 && row >= f.row0 && row <= f.row1;
 }
 
+let decorBlocks: WorldBox[] = [];
+
+export function setDecorBlocks(boxes: WorldBox[]) {
+  decorBlocks = boxes;
+}
+
+export function onDecor(col: number, row: number) {
+  const x = col * CELL;
+  const y = row * CELL;
+  return decorBlocks.some((b) => x < b.left + b.width && b.left < x + CELL && y < b.top + b.height && b.top < y + CELL);
+}
+
 export function isWalkableCell(stage: IslandStageId, col: number, row: number) {
-  return isLandCell(stageArt(stage), col, row) && !nearVolcano(stage, col, row) && !nearForest(stage, col, row);
+  return isLandCell(stageArt(stage), col, row) && !nearVolcano(stage, col, row) && !nearForest(stage, col, row) && !onDecor(col, row);
 }
 
 export function isWalkable(stage: IslandStageId, px: number, py: number) {

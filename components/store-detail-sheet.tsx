@@ -12,20 +12,24 @@ export function StoreDetailSheet({
   product,
   owned,
   wear = null,
+  place = null,
   blockedLabel,
   note,
   onClose,
   onPurchase,
   onWear,
+  onPlace,
 }: {
   product: StoreProduct | null;
   owned: boolean;
   wear?: 'equip' | 'unequip' | null;
+  place?: 'place' | 'move' | null;
   blockedLabel?: string;
   note?: string;
   onClose: () => void;
   onPurchase: (product: StoreProduct) => void;
   onWear?: (product: StoreProduct) => void;
+  onPlace?: (product: StoreProduct) => void;
 }) {
   const { scale } = useResponsive();
   const [shown, setShown] = useState<StoreProduct | null>(product);
@@ -43,6 +47,9 @@ export function StoreDetailSheet({
     }
     if (wear && onWear) {
       return <WalkButton label={wear === 'unequip' ? '벗게' : '착용허게'} onPress={() => onWear(shown)} height={40} textSize={14} />;
+    }
+    if (place && onPlace) {
+      return <WalkButton label={place === 'move' ? '옮기게' : '섬에 놓게'} onPress={() => onPlace(shown)} height={40} textSize={14} />;
     }
     if (owned) {
       return <WalkButton label="이미 이수다" disabled height={40} textSize={14} />;

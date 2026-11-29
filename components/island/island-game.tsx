@@ -196,9 +196,9 @@ export function IslandGame({
         level: play.growthReveal ? play.growthReveal.from.level : play.growthStage.level,
         factor,
         placed: placed
-          .map((entry) => ({ itemId: entry.itemId, zoneId: entry.zoneId, sprite: getShopItem(entry.itemId)?.sprite ?? '' }))
+          .map((entry) => ({ itemId: entry.itemId, x: entry.x, y: entry.y, sprite: getShopItem(entry.itemId)?.sprite ?? '' }))
           .filter((entry) => entry.sprite),
-        lastPlaced: play.lastPlaced,
+        lastPlaced: play.lastPlaced ? { itemId: play.lastPlaced.itemId, x: play.lastPlaced.x, y: play.lastPlaced.y } : null,
         placing: Boolean(play.pendingPlaceItemId),
         petOpen: preview ? false : petOpen,
         // preview 는 게임 쪽 locked 로 핀치·탭을 막고, RN 은 pointerEvents none 으로 한 번 더 막는다

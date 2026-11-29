@@ -22,7 +22,11 @@ export default function LoginScreen() {
   const [autoLogin, setAutoLogin] = useState(true);
 
   const enter = () => {
-    router.replace(ISLAND_HOME as Href);
+    // 웰컴·로그인 스택을 비우고 섬으로. `/(tabs)` 는 `/` 로 접혀 웰컴으로 돌아가므로 island 경로만 쓴다.
+    if (router.canDismiss()) {
+      router.dismissAll();
+    }
+    router.replace(ISLAND_HOME);
   };
 
   return (

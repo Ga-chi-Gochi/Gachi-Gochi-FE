@@ -2,19 +2,20 @@ import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import {
   useMemo,
-  useRef,
   useState,
-  type ComponentRef,
   type ReactNode,
 } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 
-import { BakedMenuPanel, GachiHud, GachiIconButton, type BakedMenuKey } from '@/components/gachi-ui';
+import { GachiHud, type BakedMenuKey } from '@/components/gachi-ui';
+import { HomeMenuColumn } from '@/components/home-menu-column';
+import { PixelAligned } from '@/components/pixel-aligned';
 import { PixelText } from '@/components/pixel/pixel-ui';
 import { usePlayState } from '@/components/play-state';
 import { FeatureHelpButton } from '@/components/tutorial/feature-help';
 import { getCreatureXpRatio, getOverallXpRatio } from '@/constants/growth';
 import { useResponsive } from '@/hooks/use-responsive';
+import { snapArt } from '@/lib/pixel-snap';
 
 const SHOP_ROUTE = '/(tabs)/shop' as Href;
 const COLLECTION_ROUTE = '/collection' as Href;
@@ -32,6 +33,9 @@ const LEVEL_SEGMENT = { width: 40, top: 16, height: 96, bleed: 4 };
 const LEVEL_BOX = { left: 24, top: 136, width: 316, height: 88 };
 const LEVEL_EMPTY_COLOR = "#816e50";
 const LEVEL_COIN_SIZE = 16;
+const MENU_ART_PIXELS = 32;
+const MENU_SIDE_GAP = 10;
+const crispStyle = Platform.OS === 'web' ? ({ imageRendering: 'pixelated' } as const) : undefined;
 
 export type HomeMenuActions = {
   onProfile?: () => void;
@@ -42,8 +46,6 @@ export type HomeMenuActions = {
   soundOn?: boolean;
   onReset?: () => Promise<void> | void;
 };
-
-type HomeMenuAnchor = { x: number; y: number };
 
 export function useHomeTopLayout() {
   const { scale } = useResponsive();
@@ -79,23 +81,16 @@ export function HomeTopIcons({
   iconGap?: number;
 }) {
   const { scale } = useResponsive();
-  const menuRef = useRef<ComponentRef<typeof View>>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [menuAnchor, setMenuAnchor] = useState<HomeMenuAnchor | null>(null);
 
-  const toggleMenu = () => {
-    if (menuOpen) {
-      setMenuOpen(false);
-      return;
-    }
-    const node = menuRef.current;
-    if (!node) {
-      return;
-    }
-    node.measureInWindow((x, y) => {
-      setMenuAnchor({ x, y });
-      setMenuOpen(true);
-    });
+  const slot = scale(iconSize);
+  const menuArt = snapArt(slot, MENU_ART_PIXELS);
+
+  const toggleMenu = () => setMenuOpen((open) => !open);
+
+  const pick = (key: BakedMenuKey) => {
+    onSelect(key);
+    setMenuOpen(false);
   };
 
   const onSelect = (key: BakedMenuKey) => {
@@ -127,13 +122,29 @@ export function HomeTopIcons({
         flexDirection: 'row',
         justifyContent: 'flex-end',
         alignItems: 'flex-start',
-        gap: scale(6),
+        gap: scale(MENU_SIDE_GAP),
       }}>
-      <BakedMenuPanel open={menuOpen} anchor={menuAnchor} onClose={() => setMenuOpen(false)} onSelect={onSelect} />
+      {menuOpen ? (
+        <HomeMenuColumn
+          soundOn={menuActions?.soundOn}
+          onClose={() => setMenuOpen(false)}
+          onProfile={() => pick('profile')}
+          onSettings={() => pick('settings')}
+          onToggleSound={() => menuActions?.onToggleSound?.()}
+        />
+      ) : null}
       <View style={{ gap: scale(iconGap) }}>
-        <View ref={menuRef} collapsable={false}>
-          <GachiIconButton kind="squareMenu" label="메뉴" size={iconSize} onPress={toggleMenu} />
-        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="메뉴"
+          accessibilityState={{ expanded: menuOpen }}
+          onPress={toggleMenu}
+          hitSlop={4}
+          style={({ pressed }) => ({ width: slot, height: slot, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
+          <PixelAligned>
+            <Image source={require('@/assets/ui/buttons/btn-square-menu.png')} style={{ width: menuArt, height: menuArt, ...crispStyle }} contentFit="fill" />
+          </PixelAligned>
+        </Pressable>
         <View style={{ gap: scale(iconGap) }}>
           <Pressable
             accessibilityRole="button"
@@ -141,11 +152,9 @@ export function HomeTopIcons({
             onPress={() => router.navigate(SHOP_ROUTE)}
             hitSlop={4}
             style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}>
-            <Image
-              source={require('@/assets/pixel/icon-shop.png')}
-              style={{ width: scale(iconSize), height: scale(iconSize) }}
-              contentFit="contain"
-            />
+            <PixelAligned>
+              <Image source={require('@/assets/pixel/icon-shop.png')} style={{ width: slot, height: slot }} contentFit="contain" />
+            </PixelAligned>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -153,11 +162,9 @@ export function HomeTopIcons({
             onPress={() => router.push(COLLECTION_ROUTE)}
             hitSlop={4}
             style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}>
-            <Image
-              source={require('@/assets/pixel/icon-book.png')}
-              style={{ width: scale(iconSize), height: scale(iconSize) }}
-              contentFit="contain"
-            />
+            <PixelAligned>
+              <Image source={require('@/assets/pixel/icon-book.png')} style={{ width: slot, height: slot }} contentFit="contain" />
+            </PixelAligned>
           </Pressable>
           {onHelp ? <FeatureHelpButton size={iconSize} onPress={onHelp} /> : null}
         </View>

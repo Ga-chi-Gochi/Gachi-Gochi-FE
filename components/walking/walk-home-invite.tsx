@@ -1,4 +1,4 @@
-import { router, type Href } from 'expo-router';
+import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { usePlayState } from '@/components/play-state';
@@ -6,9 +6,8 @@ import { walkColor } from '@/components/walking/walk-assets';
 import { WalkPopupFrame } from '@/components/walking/walk-popup-frame';
 import { WalkText } from '@/components/walking/walk-text';
 import { WalkButton } from '@/components/walking/walk-wide-button';
+import { ISLAND_HOME } from '@/constants/routes';
 import { useResponsive } from '@/hooks/use-responsive';
-
-const HOME_HREF = '/(tabs)' as Href;
 
 const COPY = {
   growth: { title: '귤새가 자랄 준비가 됐수다!', body: '섬에 가서 귤새가 크는 모습을 봐 줍서.' },
@@ -40,7 +39,7 @@ export function WalkHomeInvite({ hidden }: { hidden: boolean }) {
           textSize={14}
           onPress={() => {
             dismissHomeInvite();
-            router.replace(HOME_HREF);
+            router.replace(ISLAND_HOME);
           }}
         />
         <WalkButton label="호꼼 이따가" tone="beige" height={40} textSize={14} onPress={dismissHomeInvite} />

@@ -73,3 +73,4 @@ game/dist/
 
 # local island reference (do not push)
 gachi-island/
+.vercel

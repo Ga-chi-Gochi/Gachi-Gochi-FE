@@ -1,19 +1,23 @@
-import { router, usePathname, type Href } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { Modal, Pressable, View } from 'react-native';
 
 import { GalmuriText } from '@/components/gachi-ui/galmuri-text';
 import { GachiButton } from '@/components/gachi-ui/gachi-button';
 import { usePlayState } from '@/components/play-state';
 import { gachiUi } from '@/constants/gachi-ui';
+import { ISLAND_HOME } from '@/constants/routes';
 import { useResponsive } from '@/hooks/use-responsive';
-
-const HOME_HREF = '/(tabs)' as Href;
 
 function isHomePath(pathname: string | null) {
   if (!pathname) {
     return false;
   }
-  return pathname === '/' || pathname === '/(tabs)' || pathname === '/(tabs)/' || pathname === '/(tabs)/index';
+  return (
+    pathname === '/(tabs)/island' ||
+    pathname === '/(tabs)' ||
+    pathname === '/(tabs)/' ||
+    pathname === '/(tabs)/index'
+  );
 }
 
 /**
@@ -68,7 +72,7 @@ export function ProgressHomeInvite() {
               width="wide"
               onPress={() => {
                 dismissHomeInvite();
-                router.replace(HOME_HREF);
+                router.replace(ISLAND_HOME);
               }}
             />
             <GachiButton label="나중에" tone="beige" width="wide" onPress={dismissHomeInvite} />

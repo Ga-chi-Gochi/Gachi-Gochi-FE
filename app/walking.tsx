@@ -26,6 +26,7 @@ import { WalkRewardPopup } from '@/components/walking/walk-reward-popup';
 import { WalkText } from '@/components/walking/walk-text';
 import { WalkButton } from '@/components/walking/walk-wide-button';
 import { palette } from '@/constants/palette';
+import { ISLAND_HOME } from '@/constants/routes';
 import { WALKING_GOAL, WALKING_REWARD_TIERS } from '@/constants/walking-reward';
 import { useHealthAccess } from '@/hooks/use-health-access';
 import { useHealthSteps } from '@/hooks/use-health-steps';
@@ -107,7 +108,7 @@ export default function WalkingScreen() {
         ) : status === 'ready' ? (
           <WalkingContent devTools={devTools} onHelp={() => setHelpOpen(true)} />
         ) : (
-          <WalkingConsentFlow onAgree={() => void agree().catch(() => undefined)} onLeave={() => router.replace('/(tabs)')} devTools={devTools} />
+          <WalkingConsentFlow onAgree={() => void agree().catch(() => undefined)} onLeave={() => router.replace(ISLAND_HOME)} devTools={devTools} />
         )}
       </FigScreen>
       {guided ? (
@@ -131,7 +132,7 @@ export default function WalkingScreen() {
           align="start"
           onSkip={() => {
             tutorial.skip();
-            router.replace('/(tabs)');
+            router.replace(ISLAND_HOME);
           }}
           interceptBack={false}
           zIndex={100}
@@ -257,7 +258,7 @@ function WalkingContent({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="섬으로 돌아가기"
-          onPress={() => router.replace('/(tabs)')}
+          onPress={() => router.replace(ISLAND_HOME)}
           hitSlop={4}
           style={({ pressed }) => ({ position: 'absolute', left: scale(LAYOUT.side) + (scale(LAYOUT.back) - backSize) / 2, top: centerY - backSize / 2, opacity: pressed ? 0.75 : 1 })}>
           <Image source={walkUi.back} style={{ width: backSize, height: backSize, ...walkPixelImage }} contentFit="fill" />

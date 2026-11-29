@@ -7,6 +7,7 @@ import { FigButton } from '@/components/fig-button';
 import { TopBar } from '@/components/top-bar';
 import { art } from '@/constants/art';
 import { palette } from '@/constants/palette';
+import { ISLAND_HOME } from '@/constants/routes';
 import { useResponsive } from '@/hooks/use-responsive';
 
 const stats = [
@@ -53,7 +54,7 @@ export default function StrollScreen() {
             ))}
           </View>
           <View style={{ flexDirection: 'row' }}>
-            <FigButton label="같이 산책하기" tone="green" onPress={() => router.replace('/(tabs)')} />
+            <FigButton label="같이 산책하기" tone="green" onPress={() => router.replace(ISLAND_HOME)} />
           </View>
         </View>
       </View>

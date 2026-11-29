@@ -49,7 +49,7 @@ export function ResourceHeader({
       <HomeTopIcons
         top={top}
         side={scale(22)}
-        iconSize={40}
+        iconSize={44}
         iconGap={8}
         onHelp={onHelp}
         menuActions={{

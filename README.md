@@ -219,7 +219,7 @@ XP가 모이면 레벨업하고, 화산재 연출 뒤 섬이 넓어집니다 (�
 
 ### 0. 한 장으로 보기
 
-![가치고치 시스템 아키텍처](docs/architecture-overview-ai.jpg)
+![가치고치 시스템 아키텍처](docs/architecture-overview-ai-v2.jpg)
 
 | 표기 | 의미 |
 |------|------|

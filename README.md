@@ -5,13 +5,13 @@
 
 Expo SDK 58 · Expo Router · Phaser 섬 · 픽셀 UI
 
+스크린샷은 **실기기(iPhone)** 풀 스크린입니다. README에서는 폭을 줄여 보여 줍니다.
+
 ---
 
 ## 앱 한눈에 보기
 
-스크린샷은 폰 화면 전체(풀 스크린)를 담아 두었고, README에서 읽기 쉽게 폭을 줄였습니다.
-
-### 1. 시작 — 웰컴 · 로그인 · 회원가입
+### 1. 시작 — 웰컴 · 로그인
 
 웰컴에서 Phaser 섬 미리보기 위에 로고와 슬로건이 보입니다.  
 `들어가게` → 로그인, `회원가입허게` → 회원가입 화면으로 갑니다.  
@@ -20,20 +20,34 @@ Expo SDK 58 · Expo Router · Phaser 섬 · 픽셀 UI
 <p>
 <img src="docs/screenshots/00-welcome.png" width="220" alt="웰컴" />
 <img src="docs/screenshots/01-login.png" width="220" alt="로그인" />
-<img src="docs/screenshots/02-signup.png" width="220" alt="회원가입" />
 </p>
 
 - **웰컴**: 들어가기 / 회원가입
 - **로그인**: 이메일·비밀번호·자동 로그인 UI + 홈 바로 입장
-- **회원가입**: 닉네임·전화·이메일·비밀번호 폼 (화면만, 서버 미연동)
 
 ---
 
-### 2. 섬 홈
+### 2. 온보딩 — 알 인사 · 부화
 
-고치가 사는 Phaser 섬이 메인 화면입니다.
+알을 톡톡 두드려 인사하고, 걷기·봉그깅으로 쌓인 마음이 모여 귤새가 깨어납니다.  
+`Lv.1 알 → Lv.2 새싹`
 
-<img src="docs/screenshots/10-home.png" width="260" alt="섬 홈" />
+<p>
+<img src="docs/screenshots/02-onboarding-egg.png" width="220" alt="알 온보딩" />
+<img src="docs/screenshots/03-onboarding-hatch.png" width="220" alt="알 부화" />
+</p>
+
+---
+
+### 3. 섬 홈 · 화산재 · 가치 실천
+
+고치가 사는 Phaser 섬이 메인 화면입니다. XP가 쌓이면 화산이 분화하고 화산재가 덮인 뒤, 걷어지며 구역이 열립니다.
+
+<p>
+<img src="docs/screenshots/10-home.png" width="200" alt="섬 홈" />
+<img src="docs/screenshots/11-ash.png" width="200" alt="화산재" />
+<img src="docs/screenshots/12-home-clear.png" width="200" alt="화산재 걷힘" />
+</p>
 
 | 위치 | 기능 |
 |------|------|
@@ -42,17 +56,9 @@ Expo SDK 58 · Expo Router · Phaser 섬 · 픽셀 UI
 | 오른쪽 아래 | 나침반 → **가치 실천**(걷기 / 봉그깅) |
 | 섬 | 핀치 줌·패닝, 고치 탭, XP로 구역 확장(화산재 연출) |
 
----
+나침반을 누르면 오늘 실천할 활동을 고릅니다. 튜토리얼에서 나침반을 안내합니다.
 
-### 3. 가치 실천 · 홈 도움말
-
-나침반을 누르면 오늘 실천할 활동을 고릅니다.  
-`?`를 누르면 섬에서 할 일을 다시 볼 수 있습니다.
-
-<p>
-<img src="docs/screenshots/12-practice.png" width="240" alt="가치 실천" />
-<img src="docs/screenshots/13-help.png" width="240" alt="홈 도움말" />
-</p>
+<img src="docs/screenshots/13-practice.png" width="240" alt="가치 실천 튜토리얼" />
 
 - **걷기**: 걸음 수로 자동 인증
 - **봉그깅**: 카메라로 쓰레기 촬영 인증
@@ -66,17 +72,13 @@ Expo SDK 58 · Expo Router · Phaser 섬 · 픽셀 UI
 목표 **10,000보**, 2,000보마다 보상(귤 10 + XP 5).  
 iOS는 HealthKit, Android는 Health Connect (웹·미지원 기기는 안내 문구).
 
-**안내 1/2 — 보상 규칙**
+**안내**
 
-<img src="docs/screenshots/20-walking-guide.png" width="240" alt="걷기 안내 1" />
-
-**안내 2/2 — 귤·XP 설명**
-
-<img src="docs/screenshots/21-walking-guide2.png" width="240" alt="걷기 안내 2" />
+<img src="docs/screenshots/20-walking.png" width="240" alt="걷기 안내" />
 
 **본 화면 — 걸음·보상 슬롯**
 
-<img src="docs/screenshots/22-walking.png" width="240" alt="걷기 화면" />
+<img src="docs/screenshots/21-walking-main.png" width="240" alt="걷기 화면" />
 
 - 상단: 오늘 거리·칼로리·걸음 / 목표
 - 하단: 단계별 귤 보상 슬롯
@@ -90,8 +92,8 @@ iOS는 HealthKit, Android는 Health Connect (웹·미지원 기기는 안내 문
 Gemini로 쓰레기 여부를 판별하고, 성공하면 XP가 쌓입니다. 하루 **3회**.
 
 <p>
-<img src="docs/screenshots/30-bongging.png" width="240" alt="봉그깅 카메라" />
-<img src="docs/screenshots/31-bongging-help.png" width="240" alt="봉그깅 도움말" />
+<img src="docs/screenshots/30-bongging.png" width="220" alt="봉그깅 카메라" />
+<img src="docs/screenshots/31-bongging-help.png" width="220" alt="봉그깅 도움말" />
 </p>
 
 1. 쓰레기를 프레임 안에 두고 촬영(또는 갤러리 선택)
@@ -100,41 +102,23 @@ Gemini로 쓰레기 여부를 판별하고, 성공하면 XP가 쌓입니다. 하
 
 ---
 
-### 6. 도감
+### 6. 성장 · 섬 확장
 
-발견한 귤새·생물을 모아 봅니다. 검색·정렬이 있고, 아직 못 본 친구는 실루엣으로 남습니다.
+XP가 모이면 레벨업하고, 화산재 연출 뒤 섬이 넓어집니다 (동쪽 → 서쪽 숲 → 북쪽 → 남쪽).
 
-<img src="docs/screenshots/40-collection.png" width="240" alt="도감" />
-
-- 진행도 표시 (예: 3마리 중 1마리)
-- 카드 탭 → 상세 시트
-- `?` 도감 도움말
-
----
-
-### 7. 상점
-
-귤로 캐릭터·섬을 꾸밉니다. 미리보기에서 착용을 확인하고 탭을 바꿔 장식을 고릅니다.
-
-**캐릭터 꾸미기**
-
-<img src="docs/screenshots/50-shop.png" width="240" alt="상점 캐릭터" />
-
-**섬 꾸미기** (유채꽃·돌하르방 등 + 설치 모드)
-
-<img src="docs/screenshots/51-shop-island.png" width="240" alt="상점 섬" />
-
-- 탭: 캐릭터 꾸미기 / 섬 꾸미기 / 귤코인 구매
-- 귤코인 구매(IAP) 탭은 아직 준비 중
+<p>
+<img src="docs/screenshots/40-levelup-lv3.png" width="220" alt="레벨업" />
+<img src="docs/screenshots/53-home-expanded.png" width="220" alt="확장된 섬" />
+</p>
 
 ---
 
-### 8. 모험 보내기
+### 7. 모험 보내기
 
 서쪽 숲을 열면 고치를 모험에 보낼 수 있습니다.  
 코스·시간·보상 확률이 다르고, 하루 **3회**입니다.
 
-<img src="docs/screenshots/60-explore.png" width="240" alt="모험" />
+<img src="docs/screenshots/50-explore.png" width="240" alt="모험 코스 선택" />
 
 | 코스 | 시간 | 보상 예시 |
 |------|------|-----------|
@@ -142,7 +126,60 @@ Gemini로 쓰레기 여부를 판별하고, 성공하면 XP가 쌓입니다. 하
 | 동백 숲길 | 4시간 | 알 / 동백꽃 |
 | 귤꽃 과수원 | 8시간 | 알 / 귤꽃 |
 
-섬 XP로 서쪽 숲을 해금해야 선택이 열립니다.
+시간이 끝나면 고치가 돌아오고, 숲 위 안내에서 보상을 받습니다.
+
+<p>
+<img src="docs/screenshots/51-explore-return.png" width="220" alt="모험 귀환" />
+<img src="docs/screenshots/52-explore-reward.png" width="220" alt="모험 보상" />
+</p>
+
+---
+
+### 8. 도감
+
+발견한 귤새·생물을 모아 봅니다. 검색·정렬이 있고, 아직 못 본 친구는 실루엣으로 남습니다.
+
+<p>
+<img src="docs/screenshots/60-collection.png" width="200" alt="도감 목록" />
+<img src="docs/screenshots/61-collection-detail.png" width="200" alt="도감 상세" />
+<img src="docs/screenshots/62-collection-full.png" width="200" alt="도감 완성" />
+</p>
+
+- 진행도 표시 (예: 3마리 중 2마리)
+- 카드 탭 → 설명·만나는 방법
+- `?` 도감 도움말
+
+---
+
+### 9. 진화 — 가치고치
+
+함께 지킨 제주만큼 자라면 `Lv.4 가치고치`가 됩니다. 이후 섬을 마음껏 꾸밀 수 있습니다.
+
+<img src="docs/screenshots/70-evolution.png" width="240" alt="가치고치 진화" />
+
+---
+
+### 10. 상점 · 꾸미기
+
+귤로 캐릭터·섬을 꾸밉니다. 미리보기에서 착용을 확인하고 탭을 바꿔 장식을 고릅니다.
+
+**캐릭터 꾸미기 · 구매 · 착용**
+
+<p>
+<img src="docs/screenshots/80-shop.png" width="200" alt="상점" />
+<img src="docs/screenshots/81-shop-buy.png" width="200" alt="구매 확인" />
+<img src="docs/screenshots/82-shop-equip.png" width="200" alt="착용 안내" />
+</p>
+
+**착용 완료 · 섬에 반영**
+
+<p>
+<img src="docs/screenshots/83-shop-dressed.png" width="220" alt="착용된 상점 미리보기" />
+<img src="docs/screenshots/90-home-dressed.png" width="220" alt="꾸민 섬 홈" />
+</p>
+
+- 탭: 캐릭터 꾸미기 / 섬 꾸미기 / 귤코인 구매
+- 귤코인 구매(IAP) 탭은 아직 준비 중
 
 ---
 
@@ -152,8 +189,9 @@ Gemini로 쓰레기 여부를 판별하고, 성공하면 XP가 쌓입니다. 하
 2. **온보딩**으로 알을 만나고 이름을 짓습니다.
 3. **활동 튜토리얼**로 나침반 → 가치 실천(봉그깅·걷기)을 한 바퀴 돕니다.
 4. 평소에는 섬에서 고치를 키우고, 걷기·봉그깅으로 귤·XP를 모읍니다.
-5. XP가 쌓이면 화산이 분화하고 **섬이 넓어집니다**(동쪽 → 서쪽 숲 → 북쪽 → 남쪽). 서쪽 숲이 열리면 모험을 보낼 수 있습니다.
-6. 메뉴·`?`로 온보딩·도움말을 다시 봅니다.
+5. XP가 쌓이면 화산이 분화하고 **섬이 넓어집니다**. 서쪽 숲이 열리면 모험을 보낼 수 있습니다.
+6. 도감·상점에서 수집·꾸미기를 하고, 성장하면 **가치고치**로 진화합니다.
+7. 메뉴·`?`로 온보딩·도움말을 다시 봅니다.
 
 성장·보상 데이터는 현재 **기기 로컬(AsyncStorage)** 에 저장됩니다.
 

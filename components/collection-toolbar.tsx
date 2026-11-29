@@ -2,10 +2,14 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
-import { PixelText } from '@/components/pixel/pixel-ui';
-import { COLLECTION_SORT_OPTIONS, type CollectionSort } from '@/constants/collection';
+import { walkColor } from '@/components/walking/walk-assets';
+import { WalkText } from '@/components/walking/walk-text';
+import { COLLECTION_SORT_OPTIONS, COLLECTION_TEXT, type CollectionSort } from '@/constants/collection';
+import { galmuri } from '@/constants/gachi-ui';
 import { pixel } from '@/constants/pixel-theme';
 import { useResponsive } from '@/hooks/use-responsive';
+
+const ACTIVE_BG = '#FFE2C7';
 
 export function CollectionToolbar({
   query,
@@ -31,22 +35,22 @@ export function CollectionToolbar({
           gap: scale(6),
           minHeight: scale(44),
           paddingHorizontal: scale(10),
-          backgroundColor: pixel.white,
+          backgroundColor: walkColor.white,
           borderWidth: scale(pixel.border),
-          borderColor: pixel.ink,
+          borderColor: walkColor.black,
         }}>
-        <MaterialIcons name="search" size={scale(20)} color={pixel.muted} />
+        <MaterialIcons name="search" size={scale(20)} color={walkColor.ink} />
         <TextInput
           value={query}
           onChangeText={onChangeQuery}
-          placeholder="이름으로 검색"
-          placeholderTextColor={pixel.muted}
+          placeholder={COLLECTION_TEXT.searchPlaceholder}
+          placeholderTextColor={walkColor.grayText}
           returnKeyType="search"
-          style={{ flex: 1, color: pixel.ink, fontSize: scale(14), fontWeight: '800', paddingVertical: scale(8) }}
+          style={{ flex: 1, color: walkColor.ink, fontSize: scale(14), fontFamily: galmuri.bold, paddingVertical: scale(8) }}
         />
         {query ? (
           <Pressable accessibilityRole="button" accessibilityLabel="검색어 지우기" onPress={() => onChangeQuery('')} hitSlop={8}>
-            <MaterialIcons name="close" size={scale(18)} color={pixel.muted} />
+            <MaterialIcons name="close" size={scale(18)} color={walkColor.ink} />
           </Pressable>
         ) : null}
       </View>
@@ -62,12 +66,12 @@ export function CollectionToolbar({
             gap: scale(4),
             minHeight: scale(36),
             paddingHorizontal: scale(10),
-            backgroundColor: pixel.white,
+            backgroundColor: walkColor.white,
             borderWidth: scale(2),
-            borderColor: pixel.ink,
+            borderColor: walkColor.black,
           }}>
-          <PixelText size={12}>{selected.label}</PixelText>
-          <MaterialIcons name={open ? 'arrow-drop-up' : 'arrow-drop-down'} size={scale(20)} color={pixel.ink} />
+          <WalkText size={12}>{selected.label}</WalkText>
+          <MaterialIcons name={open ? 'arrow-drop-up' : 'arrow-drop-down'} size={scale(20)} color={walkColor.ink} />
         </Pressable>
         {open ? (
           <View
@@ -76,9 +80,9 @@ export function CollectionToolbar({
               top: scale(40),
               right: 0,
               minWidth: scale(160),
-              backgroundColor: pixel.white,
+              backgroundColor: walkColor.white,
               borderWidth: scale(2),
-              borderColor: pixel.ink,
+              borderColor: walkColor.black,
               elevation: 6,
             }}>
             {COLLECTION_SORT_OPTIONS.map((option) => {
@@ -95,9 +99,9 @@ export function CollectionToolbar({
                   style={{
                     paddingHorizontal: scale(12),
                     paddingVertical: scale(10),
-                    backgroundColor: active ? pixel.sand : pixel.white,
+                    backgroundColor: active ? ACTIVE_BG : walkColor.white,
                   }}>
-                  <PixelText size={12}>{option.label}</PixelText>
+                  <WalkText size={12}>{option.label}</WalkText>
                 </Pressable>
               );
             })}

@@ -1,40 +1,43 @@
 import { Image } from 'expo-image';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 
-import type { CollectionEntry } from '@/constants/collection';
-import { pixel } from '@/constants/pixel-theme';
+import { PixelAligned } from '@/components/pixel-aligned';
+import { walkColor } from '@/components/walking/walk-assets';
+import { COLLECTION_ART_PIXELS, type CollectionEntry } from '@/constants/collection';
 import { useResponsive } from '@/hooks/use-responsive';
+import { snapArt } from '@/lib/pixel-snap';
+
+const crispStyle = Platform.OS === 'web' ? ({ imageRendering: 'pixelated' } as const) : undefined;
+const CARD_SKY = '#D6EEF8';
+const ART_SHARE = 0.86;
 
 export function CollectionImage({ entry, discovered, size }: { entry: CollectionEntry; discovered: boolean; size: number }) {
   const { scale } = useResponsive();
-  const inner = size * 0.72;
+  const border = scale(2);
+  const art = snapArt((size - border * 2) * ART_SHARE, COLLECTION_ART_PIXELS);
 
   return (
     <View
       style={{
         width: size,
         height: size,
-        backgroundColor: pixel.white,
-        borderWidth: scale(2),
-        borderColor: pixel.ink,
+        backgroundColor: CARD_SKY,
+        borderWidth: border,
+        borderColor: walkColor.black,
         alignItems: 'center',
         justifyContent: 'center',
       }}>
       {entry.image ? (
-        <Image
-          source={entry.image}
-          contentFit="contain"
-          tintColor={discovered ? undefined : pixel.ink}
-          style={{ width: inner, height: inner }}
-        />
+        <PixelAligned>
+          <Image
+            source={entry.image}
+            contentFit="fill"
+            tintColor={discovered ? undefined : walkColor.black}
+            style={{ width: art, height: art, ...crispStyle }}
+          />
+        </PixelAligned>
       ) : (
-        <View
-          style={{
-            width: inner,
-            height: inner,
-            backgroundColor: discovered ? '#C9C4CE' : pixel.ink,
-          }}
-        />
+        <View style={{ width: art, height: art, backgroundColor: walkColor.black }} />
       )}
     </View>
   );

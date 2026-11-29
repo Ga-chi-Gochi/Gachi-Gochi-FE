@@ -69,4 +69,8 @@ app-example
 # generated native folders
 /ios
 /android
+game/dist/
+
+# local island reference (do not push)
+gachi-island/
 .vercel

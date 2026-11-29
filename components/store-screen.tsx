@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -10,9 +10,9 @@ import { StoreHeader } from '@/components/store-header';
 import { useStoreModeToggle } from '@/components/store-mode-toggle';
 import { StorePopup, type StorePopupContent } from '@/components/store-popup';
 import { StorePreview } from '@/components/store-preview';
+import type { IslandCell } from '@/constants/island-cells';
 import { pixel } from '@/constants/pixel-theme';
 import { wearStageForLevel } from '@/constants/shop-art';
-import { ISLAND_HOME } from '@/constants/routes';
 import {
   getStoreProducts,
   STORE_TABS,
@@ -28,7 +28,9 @@ const EGG_FACE_NOTE = '알은 아직 눈이 없어서, 깨어나면 보여요.';
 
 export function StoreScreen() {
   const { scale } = useResponsive();
-  const { coins, owned, buy, startPlacing, equipped, equip, unequip, growthStage } = usePlayState();
+  const { coins, owned, buy, equipped, equip, unequip, growthStage, placed, placeDecor, moveDecor, removeDecor } = usePlayState();
+  const { place, at } = useLocalSearchParams<{ place?: string; at?: string }>();
+  const [handledPlace, setHandledPlace] = useState<string | null>(null);
   const [tab, setTab] = useState<StoreTab>('character');
   const [previewTab, setPreviewTab] = useState<StorePreviewTab>('character');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -36,6 +38,8 @@ export function StoreScreen() {
   const mode = useStoreModeToggle();
   const [popup, setPopup] = useState<StorePopupContent | null>(null);
   const equipRef = useRef(equip);
+  const [placingId, setPlacingId] = useState<string | null>(null);
+  const layout = placed;
 
   useEffect(() => {
     equipRef.current = equip;
@@ -52,6 +56,34 @@ export function StoreScreen() {
   const blockedLabel = eggFace && !selectedWorn ? EGG_FACE_BLOCKED : undefined;
   const note = eggFace && selectedWorn ? EGG_FACE_NOTE : undefined;
   const equippedIds = Object.values(equipped).filter((id): id is string => typeof id === 'string');
+
+  const beginPlace = (itemId: string) => {
+    setTab('island');
+    setPreviewTab('island');
+    setSelectedId(null);
+    setSheetOpen(false);
+    mode.reset();
+    setPlacingId(itemId);
+  };
+
+  const placeHere = (itemId: string, cell: IslandCell) => {
+    const ok = placed.some((entry) => entry.itemId === itemId) ? moveDecor(itemId, cell.x, cell.y) : placeDecor(itemId, cell.x, cell.y);
+    if (!ok) {
+      setPopup({ title: '거긴 못 놓수다', message: '다른 칸을 골라 봅서.' });
+      return;
+    }
+    setPlacingId(null);
+  };
+
+  const removeHere = (itemId: string) => {
+    removeDecor(itemId);
+  };
+
+  const placeRequest = place && owned.includes(place) ? `${place}:${at ?? ''}` : null;
+  if (placeRequest && placeRequest !== handledPlace) {
+    setHandledPlace(placeRequest);
+    beginPlace(place as string);
+  }
 
   const toggleWear = (product: StoreProduct) => {
     if (product.kind !== 'item') {
@@ -71,6 +103,7 @@ export function StoreScreen() {
     setTab(next);
     setSelectedId(null);
     setSheetOpen(false);
+    setPlacingId(null);
     if (next !== 'coin' && next !== previewTab) {
       setPreviewTab(next);
       mode.reset();
@@ -104,10 +137,7 @@ export function StoreScreen() {
         buttons: [
           {
             label: '섬에 놓게',
-            onPress: () => {
-              startPlacing(product.id);
-              router.navigate(ISLAND_HOME);
-            },
+            onPress: () => beginPlace(product.id),
           },
           { label: '호꼼 이따가', tone: 'beige' },
         ],
@@ -136,6 +166,12 @@ export function StoreScreen() {
           modeActive={mode.active}
           onToggleMode={mode.toggle}
           selectedItemId={selected?.kind === 'item' && !(selected.tab === 'character' && selectedOwned) ? selected.id : null}
+          layout={layout}
+          placingItemId={placingId}
+          onPlace={placeHere}
+          onCancelPlace={() => setPlacingId(null)}
+          onMove={beginPlace}
+          onRemove={removeHere}
         />
 
         <View style={{ flexDirection: 'row', gap: scale(6) }}>
@@ -180,6 +216,8 @@ export function StoreScreen() {
         product={sheetOpen ? selected : null}
         owned={selectedOwned}
         wear={selectedWear}
+        place={selectedOwned && selected?.tab === 'island' ? (layout.some((entry) => entry.itemId === selected.id) ? 'move' : 'place') : null}
+        onPlace={(product) => beginPlace(product.id)}
         blockedLabel={blockedLabel}
         note={note}
         onClose={() => setSheetOpen(false)}

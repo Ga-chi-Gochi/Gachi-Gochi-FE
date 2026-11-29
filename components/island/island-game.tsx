@@ -13,7 +13,9 @@ import { useVolcanoEruption } from '@/components/island/volcano-eruption';
 import { usePlayState } from '@/components/play-state';
 import { getShopItem } from '@/constants/content';
 import { exploreForestCharacter, exploreGochiLevel } from '@/constants/explore';
-import type { IslandZoneId } from '@/constants/island-zones';
+import { islandZoneOfCell } from '@/constants/island-cells';
+import { toIslandStage } from '@/constants/island-stages';
+import { getIslandStage, type IslandZoneId } from '@/constants/island-zones';
 import { wearLayers } from '@/constants/wear-slots';
 import { useResponsive } from '@/hooks/use-responsive';
 
@@ -196,7 +198,11 @@ export function IslandGame({
         level: play.growthReveal ? play.growthReveal.from.level : play.growthStage.level,
         factor,
         placed: placed
-          .map((entry) => ({ itemId: entry.itemId, zoneId: entry.zoneId, sprite: getShopItem(entry.itemId)?.sprite ?? '' }))
+          .map((entry) => ({
+            itemId: entry.itemId,
+            zoneId: islandZoneOfCell(toIslandStage(getIslandStage(play.unlockedZones)), entry),
+            sprite: getShopItem(entry.itemId)?.sprite ?? '',
+          }))
           .filter((entry) => entry.sprite),
         lastPlaced: play.lastPlaced,
         placing: Boolean(play.pendingPlaceItemId),

@@ -1,13 +1,16 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import type { IslandZoneId } from '@/constants/island-zones';
+import { legacyCells } from '@/constants/island-cells';
+import { toIslandStage } from '@/constants/island-stages';
+import { getIslandStage, type IslandZoneId } from '@/constants/island-zones';
 import { cleanEquipped, type EquippedWear } from '@/constants/wear-slots';
 
 const ISLAND_STATE_KEY = 'island/state';
 
 export type PlacedDecor = {
   itemId: string;
-  zoneId: IslandZoneId;
+  x: number;
+  y: number;
 };
 
 export type IslandStateRecord = {
@@ -49,6 +52,35 @@ function asZoneId(value: unknown): IslandZoneId | null {
   return typeof value === 'string' && (ZONE_IDS as string[]).includes(value) ? (value as IslandZoneId) : null;
 }
 
+function normalizePlaced(raw: unknown, unlocked: IslandZoneId[]): PlacedDecor[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  const cells: PlacedDecor[] = [];
+  const legacy: { itemId: string; zoneId: IslandZoneId }[] = [];
+  for (const entry of raw as Record<string, unknown>[]) {
+    if (!entry || typeof entry.itemId !== 'string') {
+      continue;
+    }
+    const itemId = entry.itemId;
+    if (cells.some((cell) => cell.itemId === itemId) || legacy.some((old) => old.itemId === itemId)) {
+      continue;
+    }
+    if (Number.isInteger(entry.x) && Number.isInteger(entry.y)) {
+      cells.push({ itemId, x: entry.x as number, y: entry.y as number });
+      continue;
+    }
+    const zoneId = asZoneId(entry.zoneId);
+    if (zoneId) {
+      legacy.push({ itemId, zoneId });
+    }
+  }
+  if (legacy.length === 0) {
+    return cells;
+  }
+  return [...cells, ...legacyCells(toIslandStage(getIslandStage(unlocked)), legacy, cells)];
+}
+
 function normalize(saved: Partial<IslandStateRecord> | null | undefined): IslandStateRecord {
   const unlockedRaw = Array.isArray(saved?.unlockedZones) ? saved.unlockedZones : ['core'];
   const unlocked = unlockedRaw.map(asZoneId).filter((id): id is IslandZoneId => id != null);
@@ -56,21 +88,12 @@ function normalize(saved: Partial<IslandStateRecord> | null | undefined): Island
   const seen = seenRaw.map(asZoneId).filter((id): id is IslandZoneId => id != null);
   const pendingExpandZoneId = asZoneId(saved?.pendingExpandZoneId);
   const owned = Array.isArray(saved?.owned) ? saved.owned.filter((id): id is string => typeof id === 'string') : [];
+  const unlockedZones = unlocked.includes('core') ? unlocked : (['core', ...unlocked] as IslandZoneId[]);
   return {
     coins: Math.max(0, Number(saved?.coins) || DEFAULT_RECORD.coins),
     owned,
-    placed: Array.isArray(saved?.placed)
-      ? saved.placed
-          .map((entry) => {
-            if (!entry || typeof entry.itemId !== 'string') {
-              return null;
-            }
-            const zoneId = asZoneId(entry.zoneId);
-            return zoneId ? { itemId: entry.itemId, zoneId } : null;
-          })
-          .filter((entry): entry is PlacedDecor => entry != null)
-      : [],
-    unlockedZones: unlocked.includes('core') ? unlocked : (['core', ...unlocked] as IslandZoneId[]),
+    placed: normalizePlaced(saved?.placed, unlockedZones),
+    unlockedZones,
     seenZoneUnlocks: seen.includes('core') ? seen : (['core', ...seen] as IslandZoneId[]),
     pendingExpandZoneId,
     equipped: cleanEquipped(saved?.equipped, owned),

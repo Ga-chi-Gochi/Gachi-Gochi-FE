@@ -22,6 +22,8 @@ import {
   ISLAND_STAGE_MAX,
   type IslandZoneId,
 } from '@/constants/island-zones';
+import { cellBlock, islandZoneOfCell, zoneStartCell, type IslandCell } from '@/constants/island-cells';
+import { toIslandStage } from '@/constants/island-stages';
 import type { WalkingDrops } from '@/constants/walking-reward';
 import { wearSlotOf, type EquippedWear } from '@/constants/wear-slots';
 import type { BonggingLocationSource } from '@/lib/bongging-certification';
@@ -129,7 +131,11 @@ type PlayState = {
   startPlacing: (itemId: string) => boolean;
   cancelPlacing: () => void;
   acknowledgeLastPlaced: () => void;
-  placeDecor: (itemId: string, zoneId: IslandZoneId) => boolean;
+  placeDecor: {
+    (itemId: string, x: number, y: number): boolean;
+    (itemId: string, zoneId: IslandZoneId): boolean;
+  };
+  moveDecor: (itemId: string, x: number, y: number) => boolean;
   removeDecor: (itemId: string) => void;
   claimLocalShopReward: () => void;
   addCoins: (amount: number) => void;
@@ -832,17 +838,34 @@ export function PlayStateProvider({ children }: { children: ReactNode }) {
       acknowledgeLastPlaced: () => {
         setLastPlaced(null);
       },
-      placeDecor: (itemId, zoneId) => {
-        if (!owned.includes(itemId) || !unlockedZones.includes(zoneId)) {
+      placeDecor: (itemId: string, where: number | IslandZoneId, y?: number) => {
+        if (!owned.includes(itemId) || placed.some((entry) => entry.itemId === itemId)) {
           return false;
         }
-        if (placed.some((entry) => entry.itemId === itemId)) {
+        const stage = toIslandStage(islandStage);
+        let cell: IslandCell | null = null;
+        if (typeof where === 'number') {
+          cell = typeof y === 'number' ? { x: where, y } : null;
+        } else if (unlockedZones.includes(where)) {
+          cell = zoneStartCell(stage, where, placed, itemId);
+        }
+        if (!cell || cellBlock(stage, cell, placed, itemId)) {
           return false;
         }
-        const next = [...placed, { itemId, zoneId }];
+        const next = [...placed, { itemId, x: cell.x, y: cell.y }];
         setPlaced(next);
         setPendingPlaceItemId(null);
-        setLastPlaced({ itemId, zoneId });
+        setLastPlaced({ itemId, zoneId: islandZoneOfCell(stage, cell) });
+        void updateIslandState((current) => ({ ...current, placed: next }));
+        return true;
+      },
+      moveDecor: (itemId, x, y) => {
+        const stage = toIslandStage(islandStage);
+        if (!placed.some((entry) => entry.itemId === itemId) || cellBlock(stage, { x, y }, placed, itemId)) {
+          return false;
+        }
+        const next = placed.map((entry) => (entry.itemId === itemId ? { itemId, x, y } : entry));
+        setPlaced(next);
         void updateIslandState((current) => ({ ...current, placed: next }));
         return true;
       },

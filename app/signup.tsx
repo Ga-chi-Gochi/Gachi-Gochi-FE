@@ -6,6 +6,7 @@ import { AssetImageButton } from '@/components/gachi-ui/asset-image-button';
 import { GalmuriText } from '@/components/gachi-ui/galmuri-text';
 import { AUTH_ENABLED } from '@/constants/auth';
 import { gachiUi } from '@/constants/gachi-ui';
+import { ISLAND_HOME } from '@/constants/routes';
 import { uiButtons } from '@/constants/ui-assets';
 import { useResponsive } from '@/hooks/use-responsive';
 
@@ -48,7 +49,12 @@ export default function SignupScreen() {
           label="회원가입허게"
           width={92}
           height={20}
-          onPress={() => router.replace('/(tabs)')}
+          onPress={() => {
+            if (router.canDismiss()) {
+              router.dismissAll();
+            }
+            router.replace(ISLAND_HOME);
+          }}
         />
         <AssetImageButton source={uiButtons.beigeClose} label="닫으게" width={60} height={20} onPress={() => router.back()} />
       </View>

@@ -14,6 +14,11 @@ import { palette } from '@/constants/palette';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
+/** 첫 화면은 웰컴. `/` 는 Redirect, 섬은 `/(tabs)/island` */
+export const unstable_settings = {
+  initialRouteName: 'welcome',
+};
+
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
     Galmuri7: require('@/assets/fonts/Galmuri7.ttf'),
@@ -43,9 +48,10 @@ export default function RootLayout() {
               headerShown: false,
               contentStyle: { backgroundColor: palette.cream },
             }}>
+            <Stack.Screen name="welcome" />
+            <Stack.Screen name="index" />
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="home" />
-            <Stack.Screen name="index" />
           </Stack>
           <ProgressHomeInvite />
           {/* 개발용 FPS 측정기. .env 에 EXPO_PUBLIC_FPS_METER=1 일 때만 보인다 */}

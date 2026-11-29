@@ -5,8 +5,7 @@ import { GyulsaeWear } from '@/components/gyulsae-wear';
 import { PixelText } from '@/components/pixel/pixel-ui';
 import { usePixelNotice } from '@/components/pixel-notice';
 import { usePlayState } from '@/components/play-state';
-import { StoreIslandView } from '@/components/store-island-view';
-import { StoreModeToggle } from '@/components/store-mode-toggle';
+import { StoreDecorMenu, StoreIslandView, StorePlacementBar, useIslandPlacement } from '@/components/store-island-view';
 import type { IslandCell, PlacedCell } from '@/constants/island-cells';
 import { pixel } from '@/constants/pixel-theme';
 import type { StorePreviewTab } from '@/constants/store-items';
@@ -72,8 +71,6 @@ function StoreCharacterView({ size, height, selectedItemId }: { size: number; he
 }
 export function StorePreview({
   tab,
-  modeActive,
-  onToggleMode,
   selectedItemId = null,
   layout,
   placingItemId,
@@ -83,8 +80,6 @@ export function StorePreview({
   onRemove,
 }: {
   tab: StorePreviewTab;
-  modeActive: boolean;
-  onToggleMode: () => void;
   selectedItemId?: string | null;
   layout: PlacedCell[];
   placingItemId: string | null;
@@ -97,59 +92,63 @@ export function StorePreview({
   const notice = usePixelNotice();
   const previewWidth = width - scale(32) - scale(pixel.border) * 2;
   const previewHeight = scale(210);
+  const placement = useIslandPlacement(layout, placingItemId);
 
   return (
-    <View
-      style={{
-        height: previewHeight + scale(pixel.border) * 2,
-        borderWidth: scale(pixel.border),
-        borderColor: pixel.ink,
-        backgroundColor: pixel.sky,
-        overflow: 'hidden',
-      }}>
-      {tab === 'island' ? (
-        <StoreIslandView
-          width={previewWidth}
-          height={previewHeight}
-          layout={layout}
-          placingItemId={placingItemId}
-          onPlace={onPlace}
-          onCancel={onCancelPlace}
-          onMove={onMove}
-          onRemove={onRemove}
-        />
-      ) : (
-        <StoreCharacterView size={previewHeight * CHARACTER_SHARE} height={previewHeight} selectedItemId={selectedItemId} />
-      )}
-
+    <View style={{ gap: scale(8) }}>
       <View
-        pointerEvents="box-none"
         style={{
-          position: 'absolute',
-          left: scale(10),
-          right: scale(10),
-          bottom: scale(10),
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          alignItems: 'flex-end',
+          height: previewHeight + scale(pixel.border) * 2,
+          borderWidth: scale(pixel.border),
+          borderColor: pixel.ink,
+          backgroundColor: pixel.sky,
+          overflow: 'hidden',
         }}>
-        {tab === 'island' && !placingItemId ? <StoreModeToggle label="상품 설치 모드" active={modeActive} onPress={onToggleMode} /> : <View />}
-        {tab === 'character' ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push(COLLECTION_ROUTE)}
-            style={{
-              paddingHorizontal: scale(10),
-              paddingVertical: scale(6),
-              borderWidth: scale(2),
-              borderColor: pixel.ink,
-              backgroundColor: pixel.white,
-            }}>
-            <PixelText size={11}>캐릭터 바꾸기</PixelText>
-          </Pressable>
-        ) : null}
+        {tab === 'island' ? (
+          <StoreIslandView
+            width={previewWidth}
+            height={previewHeight}
+            layout={layout}
+            placingItemId={placingItemId}
+            placement={placement}
+          />
+        ) : (
+          <StoreCharacterView size={previewHeight * CHARACTER_SHARE} height={previewHeight} selectedItemId={selectedItemId} />
+        )}
+
+        <View
+          pointerEvents="box-none"
+          style={{
+            position: 'absolute',
+            left: scale(10),
+            right: scale(10),
+            bottom: scale(10),
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'flex-end',
+          }}>
+          <View />
+          {tab === 'character' ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push(COLLECTION_ROUTE)}
+              style={{
+                paddingHorizontal: scale(10),
+                paddingVertical: scale(6),
+                borderWidth: scale(2),
+                borderColor: pixel.ink,
+                backgroundColor: pixel.white,
+              }}>
+              <PixelText size={11}>캐릭터 바꾸기</PixelText>
+            </Pressable>
+          ) : null}
+        </View>
+        {notice.element}
       </View>
-      {notice.element}
+      {tab === 'island' && placingItemId ? (
+        <StorePlacementBar placingItemId={placingItemId} placement={placement} onPlace={onPlace} onCancel={onCancelPlace} />
+      ) : null}
+      {tab === 'island' && !placingItemId ? <StoreDecorMenu placement={placement} onMove={onMove} onRemove={onRemove} /> : null}
     </View>
   );
 }

@@ -7,7 +7,6 @@ import { usePlayState } from '@/components/play-state';
 import { StoreDetailSheet } from '@/components/store-detail-sheet';
 import { StoreGrid } from '@/components/store-grid';
 import { StoreHeader } from '@/components/store-header';
-import { useStoreModeToggle } from '@/components/store-mode-toggle';
 import { StorePopup, type StorePopupContent } from '@/components/store-popup';
 import { StorePreview } from '@/components/store-preview';
 import type { IslandCell } from '@/constants/island-cells';
@@ -35,7 +34,6 @@ export function StoreScreen() {
   const [previewTab, setPreviewTab] = useState<StorePreviewTab>('character');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const mode = useStoreModeToggle();
   const [popup, setPopup] = useState<StorePopupContent | null>(null);
   const equipRef = useRef(equip);
   const [placingId, setPlacingId] = useState<string | null>(null);
@@ -62,7 +60,6 @@ export function StoreScreen() {
     setPreviewTab('island');
     setSelectedId(null);
     setSheetOpen(false);
-    mode.reset();
     setPlacingId(itemId);
   };
 
@@ -106,8 +103,7 @@ export function StoreScreen() {
     setPlacingId(null);
     if (next !== 'coin' && next !== previewTab) {
       setPreviewTab(next);
-      mode.reset();
-    }
+      }
   };
 
   const selectProduct = (product: StoreProduct) => {
@@ -163,8 +159,6 @@ export function StoreScreen() {
       <View style={{ paddingHorizontal: scale(16), gap: scale(10) }}>
         <StorePreview
           tab={previewTab}
-          modeActive={mode.active}
-          onToggleMode={mode.toggle}
           selectedItemId={selected?.kind === 'item' && !(selected.tab === 'character' && selectedOwned) ? selected.id : null}
           layout={layout}
           placingItemId={placingId}

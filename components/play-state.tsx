@@ -124,7 +124,7 @@ type PlayState = {
   /** 섬에 배치하려는 아이템 (가이드 모드) */
   pendingPlaceItemId: string | null;
   /** 방금 배치되어 드롭 애니를 재생할 아이템 */
-  lastPlaced: { itemId: string; zoneId: IslandZoneId } | null;
+  lastPlaced: { itemId: string; zoneId: IslandZoneId; x: number; y: number } | null;
   buy: (id: string, price: number) => boolean;
   equip: (itemId: string) => boolean;
   unequip: (itemId: string) => void;
@@ -211,7 +211,7 @@ export function PlayStateProvider({ children }: { children: ReactNode }) {
   const [growInFlight, setGrowInFlight] = useState(false);
   const growInFlightRef = useRef(false);
   const [pendingPlaceItemId, setPendingPlaceItemId] = useState<string | null>(null);
-  const [lastPlaced, setLastPlaced] = useState<{ itemId: string; zoneId: IslandZoneId } | null>(null);
+  const [lastPlaced, setLastPlaced] = useState<{ itemId: string; zoneId: IslandZoneId; x: number; y: number } | null>(null);
   const [exploreRemaining, setExploreRemaining] = useState(EXPLORE_DAILY_LIMIT);
   const [exploreEndsAt, setExploreEndsAt] = useState<number | null>(null);
   const [exploreStartedAt, setExploreStartedAt] = useState<number | null>(null);
@@ -855,7 +855,7 @@ export function PlayStateProvider({ children }: { children: ReactNode }) {
         const next = [...placed, { itemId, x: cell.x, y: cell.y }];
         setPlaced(next);
         setPendingPlaceItemId(null);
-        setLastPlaced({ itemId, zoneId: islandZoneOfCell(stage, cell) });
+        setLastPlaced({ itemId, zoneId: islandZoneOfCell(stage, cell), x: cell.x, y: cell.y });
         void updateIslandState((current) => ({ ...current, placed: next }));
         return true;
       },

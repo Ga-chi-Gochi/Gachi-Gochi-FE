@@ -13,8 +13,8 @@ export type GameState = {
   level: number;
   /** RN useResponsive 의 factor. 크기를 RN과 같게 맞춘다 */
   factor: number;
-  placed: { itemId: string; zoneId: IslandZoneId; sprite: string }[];
-  lastPlaced: { itemId: string; zoneId: IslandZoneId } | null;
+  placed: { itemId: string; x: number; y: number; sprite: string }[];
+  lastPlaced: { itemId: string; x: number; y: number } | null;
   placing: boolean;
   petOpen: boolean;
   /** 확대·이동을 막는다 (배치 중, 구역 열리는 중) */

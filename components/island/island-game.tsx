@@ -13,9 +13,7 @@ import { useVolcanoEruption } from '@/components/island/volcano-eruption';
 import { usePlayState } from '@/components/play-state';
 import { getShopItem } from '@/constants/content';
 import { exploreForestCharacter, exploreGochiLevel } from '@/constants/explore';
-import { islandZoneOfCell } from '@/constants/island-cells';
-import { toIslandStage } from '@/constants/island-stages';
-import { getIslandStage, type IslandZoneId } from '@/constants/island-zones';
+import type { IslandZoneId } from '@/constants/island-zones';
 import { wearLayers } from '@/constants/wear-slots';
 import { useResponsive } from '@/hooks/use-responsive';
 
@@ -198,13 +196,9 @@ export function IslandGame({
         level: play.growthReveal ? play.growthReveal.from.level : play.growthStage.level,
         factor,
         placed: placed
-          .map((entry) => ({
-            itemId: entry.itemId,
-            zoneId: islandZoneOfCell(toIslandStage(getIslandStage(play.unlockedZones)), entry),
-            sprite: getShopItem(entry.itemId)?.sprite ?? '',
-          }))
+          .map((entry) => ({ itemId: entry.itemId, x: entry.x, y: entry.y, sprite: getShopItem(entry.itemId)?.sprite ?? '' }))
           .filter((entry) => entry.sprite),
-        lastPlaced: play.lastPlaced,
+        lastPlaced: play.lastPlaced ? { itemId: play.lastPlaced.itemId, x: play.lastPlaced.x, y: play.lastPlaced.y } : null,
         placing: Boolean(play.pendingPlaceItemId),
         petOpen: preview ? false : petOpen,
         // preview 는 게임 쪽 locked 로 핀치·탭을 막고, RN 은 pointerEvents none 으로 한 번 더 막는다

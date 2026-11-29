@@ -21,6 +21,7 @@ import {
   islandVolcanoSprite,
   ISLAND_CELL,
   zoneStartCell,
+  type CellBlock,
   type IslandBox,
   type IslandCell,
   type PlacedCell,
@@ -99,29 +100,56 @@ function snapPx(value: number) {
 
 type Layer = { key: string; bottom: number; node: ReactNode };
 
+export type IslandPlacement = {
+  ghost: IslandCell | null;
+  ghostBlock: CellBlock;
+  setGhost: (cell: IslandCell) => void;
+  clearGhost: () => void;
+  menuItemId: string | null;
+  setMenuItemId: (itemId: string | null) => void;
+};
+
+export function useIslandPlacement(layout: PlacedCell[], placingItemId: string | null): IslandPlacement {
+  const { islandStage } = usePlayState();
+  const stage = toIslandStage(islandStage);
+  const [ghostState, setGhostState] = useState<{ itemId: string; cell: IslandCell } | null>(null);
+  const [menuItemId, setMenuItemId] = useState<string | null>(null);
+  const current = placingItemId ? layout.find((entry) => entry.itemId === placingItemId) : undefined;
+  const startCell = current
+    ? { x: current.x, y: current.y }
+    : placingItemId
+      ? zoneStartCell(stage, getShopItem(placingItemId)?.preferredZone, layout, placingItemId)
+      : null;
+  const ghost = placingItemId && ghostState?.itemId === placingItemId ? ghostState.cell : startCell;
+  return {
+    ghost,
+    ghostBlock: ghost && placingItemId ? cellBlock(stage, ghost, layout, placingItemId) : 'sea',
+    setGhost: (cell) => {
+      if (placingItemId) {
+        setGhostState({ itemId: placingItemId, cell });
+      }
+    },
+    clearGhost: () => setGhostState(null),
+    menuItemId,
+    setMenuItemId,
+  };
+}
+
 export function StoreIslandView({
   width: initialWidth,
   height: initialHeight,
   layout,
   placingItemId,
-  onPlace,
-  onCancel,
-  onMove,
-  onRemove,
+  placement,
 }: {
   width: number;
   height: number;
   layout: PlacedCell[];
   placingItemId: string | null;
-  onPlace: (itemId: string, cell: IslandCell) => void;
-  onCancel: () => void;
-  onMove: (itemId: string) => void;
-  onRemove: (itemId: string) => void;
+  placement: IslandPlacement;
 }) {
   const { scale } = useResponsive();
   const [measured, setMeasured] = useState<{ width: number; height: number } | null>(null);
-  const [ghostState, setGhostState] = useState<{ itemId: string; cell: IslandCell } | null>(null);
-  const [menuItemId, setMenuItemId] = useState<string | null>(null);
   const [zoomState, setZoomState] = useState<{ stage: number; value: number }>({ stage: 0, value: 1 });
   const width = measured?.width ?? initialWidth;
   const height = measured?.height ?? initialHeight;
@@ -143,10 +171,7 @@ export function StoreIslandView({
   const placing = placingItemId != null;
   const placingItem = placingItemId ? getShopItem(placingItemId) : null;
 
-  const current = placingItemId ? layout.find((entry) => entry.itemId === placingItemId) : undefined;
-  const startCell = current ? { x: current.x, y: current.y } : placingItemId ? zoneStartCell(stage, getShopItem(placingItemId)?.preferredZone, layout, placingItemId) : null;
-  const ghost = placingItemId && ghostState?.itemId === placingItemId ? ghostState.cell : startCell;
-  const ghostBlock = ghost && placingItemId ? cellBlock(stage, ghost, layout, placingItemId) : 'sea';
+  const { ghost, ghostBlock, menuItemId } = placement;
 
   const grid: { cell: IslandCell; ok: boolean }[] = [];
   if (placingItemId) {
@@ -181,7 +206,7 @@ export function StoreIslandView({
     const point = toIsland(x, y);
     const cell = cellAtPoint(stage, point.x, point.y);
     if (!ghost || cell.x !== ghost.x || cell.y !== ghost.y) {
-      setGhostState({ itemId: placingItemId, cell });
+      placement.setGhost(cell);
     }
   };
 
@@ -189,7 +214,7 @@ export function StoreIslandView({
     const point = toIsland(x, y);
     const cell = cellAtPoint(stage, point.x, point.y);
     const hit = visible.find((entry) => entry.x === cell.x && entry.y === cell.y);
-    setMenuItemId(hit ? hit.itemId : null);
+    placement.setMenuItemId(hit ? hit.itemId : null);
   };
 
   const commitZoom = (value: number) => {
@@ -310,7 +335,6 @@ export function StoreIslandView({
   layers.sort((a, b) => a.bottom - b.bottom);
 
   const ghostBox = ghost ? cellBox(stage, ghost) : null;
-  const menuItem = menuItemId ? getShopItem(menuItemId) : null;
 
   return (
     <View
@@ -368,92 +392,116 @@ export function StoreIslandView({
           </Reanimated.View>
         </View>
       </GestureDetector>
+    </View>
+  );
+}
 
-      {placingItem && placingItemId ? (
-        <View
-          style={{
-            position: 'absolute',
-            left: scale(8),
-            right: scale(8),
-            bottom: scale(8),
-            flexDirection: 'row',
-            gap: scale(8),
-          }}>
-          <View style={{ flex: 1 }}>
-            <WalkButton
-              label="여기 놓게"
-              disabled={ghostBlock != null || !ghost}
-              onPress={() => {
-                if (ghost && !ghostBlock) {
-                  setGhostState(null);
-                  onPlace(placingItemId, ghost);
-                }
-              }}
-              height={34}
-              textSize={13}
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <WalkButton
-              label="호꼼 이따가"
-              tone="beige"
-              onPress={() => {
-                setGhostState(null);
-                onCancel();
-              }}
-              height={34}
-              textSize={13}
-            />
-          </View>
-        </View>
-      ) : null}
-
-      {!placing && menuItem && menuItemId ? (
-        <View
-          style={{
-            position: 'absolute',
-            left: scale(8),
-            right: scale(8),
-            top: scale(8),
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: scale(6),
-            padding: scale(6),
-            backgroundColor: walkColor.panel,
-            borderWidth: scale(2),
-            borderColor: walkColor.black,
-          }}>
-          <View style={{ flex: 1 }}>
-            <WalkText size={12} numberOfLines={1}>
-              {menuItem.name}
-            </WalkText>
-          </View>
+export function StorePlacementBar({
+  placingItemId,
+  placement,
+  onPlace,
+  onCancel,
+}: {
+  placingItemId: string;
+  placement: IslandPlacement;
+  onPlace: (itemId: string, cell: IslandCell) => void;
+  onCancel: () => void;
+}) {
+  const { scale } = useResponsive();
+  const { ghost, ghostBlock } = placement;
+  const item = getShopItem(placingItemId);
+  return (
+    <View style={{ gap: scale(6) }}>
+      <WalkText size={12} center>
+        {item ? `${item.name}, 어디 놓으카마씸?` : '어디 놓으카마씸?'}
+      </WalkText>
+      <View style={{ flexDirection: 'row', gap: scale(8) }}>
+        <View style={{ flex: 1 }}>
           <WalkButton
-            label="옮기게"
-            width={64}
-            height={30}
-            textSize={12}
+            label="여기 놓게"
+            disabled={ghostBlock != null || !ghost}
             onPress={() => {
-              setMenuItemId(null);
-              onMove(menuItemId);
+              if (ghost && !ghostBlock) {
+                placement.clearGhost();
+                onPlace(placingItemId, ghost);
+              }
             }}
+            height={36}
+            textSize={13}
           />
+        </View>
+        <View style={{ flex: 1 }}>
           <WalkButton
-            label="거두게"
+            label="호꼼 이따가"
             tone="beige"
-            width={64}
-            height={30}
-            textSize={12}
             onPress={() => {
-              setMenuItemId(null);
-              onRemove(menuItemId);
+              placement.clearGhost();
+              onCancel();
             }}
+            height={36}
+            textSize={13}
           />
-          <Pressable accessibilityRole="button" accessibilityLabel="닫기" hitSlop={8} onPress={() => setMenuItemId(null)}>
-            <WalkText size={14}>✕</WalkText>
-          </Pressable>
         </View>
-      ) : null}
+      </View>
+    </View>
+  );
+}
+
+export function StoreDecorMenu({
+  placement,
+  onMove,
+  onRemove,
+}: {
+  placement: IslandPlacement;
+  onMove: (itemId: string) => void;
+  onRemove: (itemId: string) => void;
+}) {
+  const { scale } = useResponsive();
+  const { menuItemId, setMenuItemId } = placement;
+  const item = menuItemId ? getShopItem(menuItemId) : null;
+  if (!item || !menuItemId) {
+    return null;
+  }
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: scale(6),
+        padding: scale(6),
+        backgroundColor: walkColor.panel,
+        borderWidth: scale(2),
+        borderColor: walkColor.black,
+      }}>
+      <View style={{ flex: 1 }}>
+        <WalkText size={12} numberOfLines={1}>
+          {item.name}
+        </WalkText>
+      </View>
+      <WalkButton
+        label="옮기게"
+        width={64}
+        height={30}
+        textSize={12}
+        onPress={() => {
+          setMenuItemId(null);
+          onMove(menuItemId);
+        }}
+      />
+      <WalkButton
+        label="거두게"
+        tone="beige"
+        width={64}
+        height={30}
+        textSize={12}
+        onPress={() => {
+          setMenuItemId(null);
+          onRemove(menuItemId);
+        }}
+      />
+      <Pressable accessibilityRole="button" accessibilityLabel="닫기" hitSlop={8} onPress={() => setMenuItemId(null)}>
+        <WalkText size={14}>✕</WalkText>
+      </Pressable>
     </View>
   );
 }

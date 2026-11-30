@@ -7,6 +7,18 @@ Expo SDK 58 · Expo Router · Phaser 섬 · 픽셀 UI
 
 스크린샷은 **실기기(iPhone)** 풀 스크린입니다. README에서는 폭을 줄여 보여 줍니다.
 
+### 웹으로 바로 열어보기
+
+배포 URL: [https://gachi-gochi-fe.vercel.app/](https://gachi-gochi-fe.vercel.app/)
+
+폰 카메라로 스캔하면 같은 주소로 이동합니다.
+
+<p>
+<img src="docs/qr-web.png" width="220" alt="가치고치 웹 QR" />
+</p>
+
+팀 출력용(인쇄 페이지): [docs/qr-print.html](docs/qr-print.html) · 고해상도 이미지: [docs/qr-web-print.png](docs/qr-web-print.png)
+
 ---
 
 ## 앱 한눈에 보기
@@ -448,6 +460,14 @@ npm run game:build
 - 하단 탭바(숨김) · 일부 옛 목업 라우트(`walk`/`stroll` 등)
 
 ## 배포
+
+### 웹 (Vercel)
+
+현재 웹 체험 주소: [https://gachi-gochi-fe.vercel.app/](https://gachi-gochi-fe.vercel.app/)
+
+QR: [docs/qr-web.png](docs/qr-web.png) · 출력용: [docs/qr-print.html](docs/qr-print.html)
+
+### 앱 스토어 (EAS)
 
 스토어에 올리는 파일은 EAS Build가 클라우드에서 만듭니다. 맥이 없어도 iOS 빌드가 됩니다. `ios`/`android` 폴더는 커밋하지 않습니다.
 

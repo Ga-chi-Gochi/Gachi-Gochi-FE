@@ -1,11 +1,12 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { type ComponentProps, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FigButton } from '@/components/fig-button';
+import { AssetImageButton } from '@/components/gachi-ui/asset-image-button';
 import { FigScreen } from '@/components/fig-screen';
 import { GyulsaeWear } from '@/components/gyulsae-wear';
 import { usePixelNotice } from '@/components/pixel-notice';
@@ -26,7 +27,7 @@ import { WalkRewardPopup } from '@/components/walking/walk-reward-popup';
 import { WalkText } from '@/components/walking/walk-text';
 import { WalkButton } from '@/components/walking/walk-wide-button';
 import { palette } from '@/constants/palette';
-import { ISLAND_HOME } from '@/constants/routes';
+import { uiButtons } from '@/constants/ui-assets';
 import { WALKING_GOAL, WALKING_REWARD_TIERS } from '@/constants/walking-reward';
 import { useHealthAccess } from '@/hooks/use-health-access';
 import { useHealthSteps } from '@/hooks/use-health-steps';
@@ -35,6 +36,7 @@ import { useWalkingReward } from '@/hooks/use-walking-reward';
 import { openHealthStepsSettings } from '@/lib/health-steps';
 import type { WalkingDataSource } from '@/lib/walking-api';
 import { hasSeenWalkingIntro, markWalkingIntroSeen } from '@/lib/walking-reward';
+import { goIslandHome } from '@/lib/go-island-home';
 
 const KCAL_PER_STEP = 0.04;
 const STEP_LENGTH_METERS = 0.7;
@@ -108,7 +110,7 @@ export default function WalkingScreen() {
         ) : status === 'ready' ? (
           <WalkingContent devTools={devTools} onHelp={() => setHelpOpen(true)} />
         ) : (
-          <WalkingConsentFlow onAgree={() => void agree().catch(() => undefined)} onLeave={() => router.replace(ISLAND_HOME)} devTools={devTools} />
+          <WalkingConsentFlow onAgree={() => void agree().catch(() => undefined)} onLeave={() => goIslandHome()} devTools={devTools} />
         )}
       </FigScreen>
       {guided ? (
@@ -132,7 +134,7 @@ export default function WalkingScreen() {
           align="start"
           onSkip={() => {
             tutorial.skip();
-            router.replace(ISLAND_HOME);
+            goIslandHome();
           }}
           interceptBack={false}
           zIndex={100}
@@ -153,7 +155,7 @@ function WalkingContent({
   devTools: ReactNode;
   onHelp: () => void;
 }) {
-  const { scale, width } = useResponsive();
+  const { scale, width, factor } = useResponsive();
   const insets = useSafeAreaInsets();
   const { steps: healthSteps, distanceMeters: healthDistance, status: stepStatus, source, refresh } = useHealthSteps();
   const [devSteps, setDevSteps] = useState(0);
@@ -258,7 +260,7 @@ function WalkingContent({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="섬으로 돌아가기"
-          onPress={() => router.replace(ISLAND_HOME)}
+          onPress={() => goIslandHome()}
           hitSlop={4}
           style={({ pressed }) => ({ position: 'absolute', left: scale(LAYOUT.side) + (scale(LAYOUT.back) - backSize) / 2, top: centerY - backSize / 2, opacity: pressed ? 0.75 : 1 })}>
           <Image source={walkUi.back} style={{ width: backSize, height: backSize, ...walkPixelImage }} contentFit="fill" />
@@ -331,14 +333,26 @@ function WalkingContent({
         </View>
       </ScrollView>
       <View style={{ paddingTop: scale(8), marginBottom: Math.max(scale(8), scale(LAYOUT.buttonBottom) - insets.bottom) }}>
-        <WalkButton
-          label={pendingSteps.length > 0 ? '보상 받게' : '호꼼만 뒤에 보게'}
-          disabled={!canClaim}
-          onPress={() => void claim()}
-          width={Math.min(scale(LAYOUT.buttonWidth), width - scale(20) * 2)}
-          height={LAYOUT.buttonHeight}
-          textSize={LAYOUT.buttonText}
-        />
+        {pendingSteps.length > 0 ? (
+          // 와이어프레임 최신판: 글자가 박힌 도트 버튼 그림(360×48)
+          <AssetImageButton
+            source={uiButtons.greenWideReward}
+            label="보상 받게"
+            disabled={!canClaim}
+            onPress={() => void claim()}
+            width={Math.min(LAYOUT.buttonWidth, width / factor - 40)}
+            height={LAYOUT.buttonHeight}
+            style={{ alignSelf: 'center' }}
+          />
+        ) : (
+          <WalkButton
+            label="호꼼만 뒤에 보게"
+            disabled
+            width={Math.min(scale(LAYOUT.buttonWidth), width - scale(20) * 2)}
+            height={LAYOUT.buttonHeight}
+            textSize={LAYOUT.buttonText}
+          />
+        )}
       </View>
       {!guided && showIntro ? <WalkingIntroPopup step={introStep} onNext={nextIntro} /> : null}
       {!guided && reward && introChecked && !showIntro ? (

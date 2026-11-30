@@ -1,8 +1,7 @@
 import { Image } from 'expo-image';
-import { Platform, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, Pressable, type StyleProp, type ViewStyle } from 'react-native';
 
-import { GalmuriText } from '@/components/gachi-ui/galmuri-text';
-import { gachiUi } from '@/constants/gachi-ui';
+import { WireButton } from '@/components/gachi-ui/wire-kit';
 import { uiButtons, type UiIconButtonKind } from '@/constants/ui-assets';
 import { useResponsive } from '@/hooks/use-responsive';
 
@@ -21,7 +20,10 @@ type GachiButtonProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** 글자는 갈무리, 크롬은 에셋 톤에 맞춘 픽셀 버튼 */
+/**
+ * 글자 버튼. 와이어프레임 키트 버튼 그림(초록·베이지)을 늘려 쓴다 (`WireButton`).
+ * 예전엔 둥근 모서리 + 얇은 테두리를 코드로 그려서 키트 버튼과 모양이 달랐다.
+ */
 export function GachiButton({
   label,
   onPress,
@@ -30,89 +32,15 @@ export function GachiButton({
   width = 'hug',
   style,
 }: GachiButtonProps) {
-  const { scale } = useResponsive();
-  const height = scale(width === 'wide' ? 24 : 20);
-  const minWidth = scale(width === 'wide' ? 180 : 68);
-  const padX = scale(width === 'wide' ? 16 : 12);
-  const radius = scale(10);
-  const border = scale(gachiUi.border);
-  const shadow = scale(gachiUi.shadow);
-
-  const face =
-    disabled || tone === 'gray'
-      ? gachiUi.gray
-      : tone === 'beige'
-        ? gachiUi.beige
-        : gachiUi.green;
-  const edge =
-    disabled || tone === 'gray'
-      ? gachiUi.grayDeep
-      : tone === 'beige'
-        ? gachiUi.ink
-        : gachiUi.greenDeep;
-  const drop =
-    disabled || tone === 'gray'
-      ? gachiUi.grayDeep
-      : tone === 'beige'
-        ? gachiUi.inkSoft
-        : gachiUi.greenShadow;
-  const labelColor = tone === 'beige' && !disabled ? gachiUi.ink : gachiUi.white;
-
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
+    <WireButton
+      label={label}
       onPress={onPress}
-      style={style}>
-      {({ pressed }) => {
-        // 비활성은 회색만 바꾸고, 그림자는 유지한다. (초록으로 바뀔 때 밑에 줄이 생기던 원인)
-        // 눌렀을 때만 그림자를 숨기고 면을 아래로 내린다.
-        const sunk = pressed && !disabled;
-        return (
-          <View
-            style={{
-              minWidth,
-              height: height + shadow,
-              justifyContent: 'flex-start',
-            }}>
-            {sunk ? null : (
-              <View
-                pointerEvents="none"
-                style={{
-                  position: 'absolute',
-                  left: 0,
-                  right: 0,
-                  top: shadow,
-                  minWidth,
-                  height,
-                  borderRadius: radius,
-                  backgroundColor: drop,
-                }}
-              />
-            )}
-            <View
-              style={{
-                marginTop: sunk ? shadow : 0,
-                minWidth,
-                height,
-                paddingHorizontal: padX,
-                borderRadius: radius,
-                borderWidth: border,
-                borderColor: edge,
-                backgroundColor: face,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}>
-              <GalmuriText size={width === 'wide' ? 11 : 9} bold color={labelColor} center>
-                {label}
-              </GalmuriText>
-            </View>
-          </View>
-        );
-      }}
-    </Pressable>
+      disabled={disabled || tone === 'gray'}
+      tone={tone === 'beige' ? 'beige' : 'green'}
+      size={width === 'wide' ? 'wide' : 'hug'}
+      style={style}
+    />
   );
 }
 

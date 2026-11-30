@@ -89,6 +89,8 @@ const FACE_TRACK_ANIMS = new Set(Object.keys(FACE_OFFSETS));
 
 // ------------------------------------------------------------------ 카메라 (island-camera.tsx)
 const MIN_ZOOM = 0.62;
+/** 깊은 바다를 까는 판 한 장 크기 (px). 32 의 배수, 폰 최대 텍스처(4096) 안 */
+const SEA_BLOCK_PX = 1024;
 const MAX_ZOOM = 2.8;
 const PAN_START = 12;
 const HOME = { width: 390, height: 844, centerX: 204, centerY: 488, tile: 40, spanX: 340, spanY: 552 };
@@ -245,6 +247,7 @@ export class IslandScene extends Phaser.Scene {
   private sea!: Phaser.GameObjects.Container;
   private seaClock = new SeaClock();
   private centerCol = 0;
+  private seaKey = '';
   private stage: IslandStageId = 1;
   private water!: Phaser.GameObjects.Container;
   private rampBlocks: { img: Phaser.GameObjects.Image; lag: number }[] = [];
@@ -435,8 +438,43 @@ export class IslandScene extends Phaser.Scene {
     const y0 = Math.floor((art.height / 2 - reach) / CELL) * CELL;
     const x1 = Math.ceil((art.width / 2 + reach) / CELL) * CELL;
     const y1 = Math.ceil((art.height / 2 + reach) / CELL) * CELL;
+    // 같은 범위면 다시 깔지 않는다
+    const key = `${x0},${y0},${x1},${y1}`;
+    if (key === this.seaKey && this.sea.list.length) return;
+    this.seaKey = key;
+    // 예전엔 이 범위를 tileSprite 한 장으로 깔았는데, Phaser 가 범위 전체 크기 캔버스(폰에서 약 11500×11500px,
+    // 메모리 500MB 넘음)를 새로 만들어 첫 화면·섬 넓히기·화면 회전 때마다 0.25초 넘게 멈췄다.
+    // 이제 바다 타일을 한 번만 1024px 판으로 구워 두고, 그 판을 바둑판처럼 깐다 (폰에서 144장 정도).
+    const block = this.ensureSeaBlock();
     this.sea.removeAll(true);
-    this.sea.add(this.add.tileSprite(x0, y0, x1 - x0, y1 - y0, 'v3-sea-plain').setOrigin(0));
+    if (!block) return;
+    for (let y = y0; y < y1; y += SEA_BLOCK_PX) {
+      for (let x = x0; x < x1; x += SEA_BLOCK_PX) {
+        const w = Math.min(SEA_BLOCK_PX, x1 - x);
+        const h = Math.min(SEA_BLOCK_PX, y1 - y);
+        const img = this.add.image(x, y, block).setOrigin(0);
+        if (w < SEA_BLOCK_PX || h < SEA_BLOCK_PX) img.setCrop(0, 0, w, h);
+        this.sea.add(img);
+      }
+    }
+  }
+
+  /** 32px 바다 타일을 SEA_BLOCK_PX 크기 판 하나로 한 번만 구워 둔다 */
+  private ensureSeaBlock(): string | null {
+    const key = 'v3-sea-block';
+    if (this.textures.exists(key)) return key;
+    if (!this.textures.exists('v3-sea-plain')) return null;
+    const src = this.textures.get('v3-sea-plain').getSourceImage() as CanvasImageSource;
+    const tex = this.textures.createCanvas(key, SEA_BLOCK_PX, SEA_BLOCK_PX);
+    const ctx = tex?.getContext();
+    if (!tex || !ctx) return null;
+    ctx.imageSmoothingEnabled = false;
+    for (let y = 0; y < SEA_BLOCK_PX; y += CELL) {
+      for (let x = 0; x < SEA_BLOCK_PX; x += CELL) ctx.drawImage(src, x, y);
+    }
+    tex.refresh();
+    tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    return key;
   }
 
   private stepWater() {
@@ -678,6 +716,10 @@ export class IslandScene extends Phaser.Scene {
     } else if (msg.type === 'camera-reset') {
       this.cam = { z: 1, x: 0, y: 0 };
       this.applyCamera(true);
+    } else if (msg.type === 'pause') {
+      // 가려진 섬은 그리지 않는다. 걷기·봉그깅 같은 화면 뒤에서 섬이 계속 60fps 로 돌던 것을 멈춘다
+      if (msg.paused) this.game.loop.sleep();
+      else this.game.loop.wake();
     }
   }
 
@@ -788,8 +830,8 @@ export class IslandScene extends Phaser.Scene {
 
   private placeForest() {
     this.forest.removeAll(true);
-    // 탐험 중엔 ForestExplore 판이 숲을 그리므로 정적 숲은 숨긴다
-    this.forest.setVisible(this.stage === 3 && !this.state.explore);
+    // 탐험 애니 판이 실제로 떠 있을 때만 정적 숲을 숨긴다 (불러오는 중엔 숲을 그대로 보인다)
+    this.forest.setVisible(this.stage === 3 && !this.explore.visible);
     if (this.stage !== 3) return;
     if (!this.textures.exists('forest-bundle')) return;
     const f = FOREST_FRAME;
@@ -1406,7 +1448,8 @@ export class IslandScene extends Phaser.Scene {
     w.setup = setup;
     w.plan = setup.plan;
 
-    const visible = !s.placing && !s.petOpen && !s.hideCreature && points.length > 0;
+    // 숲 탐험 애니(찾기·떠나기 포함)가 떠 있는 동안엔 섬 귤새를 숨긴다 (같은 고치가 두 번 보이지 않게)
+    const visible = !s.placing && !s.petOpen && !s.hideCreature && !this.explore.visible && points.length > 0;
     const wasVisible = this.creature.visible;
     this.creature.setVisible(visible);
     if (!visible) {
@@ -1576,6 +1619,8 @@ export class IslandScene extends Phaser.Scene {
       }
     }
     if (this.stage === 3) this.forest.setVisible(true);
+    // 떠나기까지 끝나면 섬 귤새를 다시 보인다
+    this.updateWalkers();
   }
 
   private ensureFeTexture() {
@@ -1591,21 +1636,32 @@ export class IslandScene extends Phaser.Scene {
     this.explore.removeAll(true);
     this.explore.add(this.add.image(0, 0, this.feTexKey).setOrigin(0));
     this.explore.setPosition(origin.x, origin.y).setScale(1).setVisible(true);
+    // 애니 판이 숲까지 그리므로 이때 정적 숲을 숨긴다
+    this.forest.setVisible(false);
+    this.updateWalkers();
   }
 
   private updateExplore() {
     const s = this.state;
-    const show = Boolean(s.explore) && !s.placing && !s.petOpen && this.stage === 3;
-    if (!show) {
-      // 탐험 종료·보상 대기: 보낸 고치 애니는 바로 걷어 정적 숲만 남긴다
+    const blocked = s.placing || s.petOpen || this.stage !== 3;
+    if (!s.explore || blocked) {
+      // 보상 창을 닫았다(탐험 끝): 찾기 장면 중이면 떠나기 장면을 한 번 보여 준 뒤 정적 숲으로 ('done' 에서 정리)
+      if (!s.explore && !blocked && this.fe && (this.fe.phase === 'find' || this.fe.phase === 'leave')) {
+        this.fe.leave();
+        return;
+      }
       if (this.fe || this.explore.visible) this.stopForestExplore();
+      // 애니를 불러오는 중에 탐험이 끝나도 숲이 사라진 채 남지 않게 한다
+      else if (this.stage === 3) this.forest.setVisible(true);
       return;
     }
     this.feWantStop = false;
-    this.forest.setVisible(false);
-    const level = s.explore?.level ?? 2;
-    const char = s.explore?.character ?? forestExploreCharacter(level);
-    if (this.fe && this.feChar === char) {
+    const found = Boolean(s.explore.found);
+    const level = s.explore.level ?? 2;
+    const char = s.explore.character ?? forestExploreCharacter(level);
+    if (this.fe && (this.feChar === char || found)) {
+      // 탐험 시간이 끝남 → 다음 넘겨주기(잠겨 안 보이는 순간)에서 찾기 장면으로 (물건 발견 · 폭죽 · 이고 기다리기)
+      if (found && (this.fe.phase === 'intro' || this.fe.phase === 'loop')) this.fe.finish();
       if (!this.explore.visible) this.layoutForestExploreView();
       return;
     }
@@ -1620,13 +1676,15 @@ export class IslandScene extends Phaser.Scene {
           return;
         }
         const want = this.state.explore.character ?? forestExploreCharacter(this.state.explore.level ?? 2);
-        if (want !== char) return;
+        if (want !== char && !this.state.explore.found) return;
         this.fe = fx;
         this.feChar = char;
         // 숲에 들어가는 intro가 끝나면 RN 타이머를 연다
         this.fe.onPhase = (phase) => {
           if (phase === 'loop') send({ type: 'explore-entered' });
         };
+        // 이미 찾은 뒤에 화면이 다시 열렸으면(새로고침 등) 시작 장면 없이 '물건을 이고 기다리는' 자세부터
+        if (this.state.explore.found) fx.holdFound();
         this.layoutForestExploreView();
       })
       .finally(() => {

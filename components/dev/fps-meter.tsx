@@ -64,6 +64,9 @@ export function FpsMeter() {
 }
 
 function FpsMeterInner() {
+  // React Compiler 가 '결과 복사' 함수를 기억하면서 uiMinDelta.value 를 매 렌더 읽어
+  // Reanimated 경고가 수백 번 찍힌다. 이 측정기는 컴파일러 최적화가 필요 없어 끈다.
+  'use no memo';
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const play = usePlayState();

@@ -4,6 +4,7 @@
 import { Asset } from 'expo-asset';
 import { File } from 'expo-file-system';
 import { readAsStringAsync } from 'expo-file-system/legacy';
+import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type Ref } from 'react';
 import { Platform, View } from 'react-native';
 import { WebView, type WebViewMessageEvent, type WebViewProps } from 'react-native-webview';
@@ -20,7 +21,7 @@ import { useResponsive } from '@/hooks/use-responsive';
 const GAME_HTML = require('@/assets/game/island.html');
 
 /** game:build 후 웹뷰가 옛 HTML 을 붙들지 않게 올린다 */
-const ISLAND_GAME_BUILD = 'forest-explore-21';
+const ISLAND_GAME_BUILD = 'explore-find-1';
 
 /** 바다 기본 색. 게임이 뜨기 전에도 같은 색이 보이게 한다. */
 export const ISLAND_SEA = '#2ca6a4';
@@ -106,6 +107,8 @@ type IslandGameProps = {
   onTapCreature: () => void;
   onCamera: (camera: IslandCameraState) => void;
   onAsh: (ash: IslandAsh) => void;
+  /** 게임이 첫 화면을 다 만들었을 때(무거운 시작 작업이 끝난 뒤) 한 번 */
+  onReady?: () => void;
 };
 
 /** 웰컴·온보딩용 — core만 열린 맨 첫 섬 */
@@ -121,6 +124,7 @@ export function IslandGame({
   onTapCreature,
   onCamera,
   onAsh,
+  onReady,
 }: IslandGameProps) {
   const play = usePlayState();
   const { token, phase, calm, openFog, finish } = useVolcanoEruption();
@@ -140,6 +144,7 @@ export function IslandGame({
     onTapCreature,
     onCamera,
     onAsh,
+    onReady,
     calm,
     openFog,
     finish,
@@ -154,6 +159,7 @@ export function IslandGame({
       onTapCreature,
       onCamera,
       onAsh,
+      onReady,
       calm,
       openFog,
       finish,
@@ -166,6 +172,7 @@ export function IslandGame({
     calm,
     finish,
     onAsh,
+    onReady,
     onCamera,
     onTapCreature,
     openFog,
@@ -200,6 +207,9 @@ export function IslandGame({
   }, []);
 
   const placed = play.placed;
+  // 탐험 시간이 끝나 보상을 기다리거나 보상 창(알 연출)이 떠 있는 동안 = 찾기 장면
+  const exploreFound = !play.isExploring && (Boolean(play.pendingExploreGochiId) || Boolean(play.exploreEggReveal));
+  const exploreGochi = play.isExploring ? play.exploringGochiId : (play.pendingExploreGochiId ?? play.exploringGochiId);
   const stateJson = useMemo(
     () =>
       JSON.stringify({
@@ -233,15 +243,17 @@ export function IslandGame({
           preview ||
           freezeInitial ||
           Boolean(play.zoneUnlockReveal || play.pendingPlaceItemId),
-        // 웰컴(preview)·모험 중에는 섬 고치를 숨긴다 (끝나면 다시 표시)
+        // 웰컴(preview)·모험 중에는 섬 고치를 숨긴다. 탐험 애니가 떠 있는 동안은 게임이 따로 숨긴다
         hideCreature: preview || (!freezeInitial && play.isExploring),
         noticeEgg: !preview && noticeEgg,
-        // 탐험 중에만 선택한 고치 애니. 끝나면 null → 게임에서 즉시 숨김
+        // 숲 탐험 애니: 탐험 중(intro·loop) → 시간이 끝나 보상 대기·보상 창(found: 찾기·폭죽·이고 기다리기)
+        // → 보상 창을 닫으면 null(게임이 떠나기 장면 1회 뒤 정적 숲으로)
         explore:
-          !freezeInitial && play.exploreForestUnlocked && play.isExploring
+          !freezeInitial && play.exploreForestUnlocked && (play.isExploring || exploreFound)
             ? {
-                level: exploreGochiLevel(play.exploringGochiId),
-                character: exploreForestCharacter(play.exploringGochiId),
+                level: exploreGochiLevel(exploreGochi),
+                character: exploreForestCharacter(exploreGochi),
+                found: exploreFound,
               }
             : null,
         wear: freezeInitial
@@ -255,6 +267,8 @@ export function IslandGame({
       petOpen,
       placed,
       play.exploreForestUnlocked,
+      exploreFound,
+      exploreGochi,
       play.exploringGochiId,
       play.growthReveal,
       play.growthStage.level,
@@ -272,6 +286,14 @@ export function IslandGame({
     stateRef.current = stateJson;
     if (readyRef.current) post(stateJson);
   }, [post, stateJson]);
+
+  // 이 화면이 가려지면 게임을 재운다 (가려진 섬 게임이 계속 돌아 FPS 를 깎던 문제)
+  const focused = useIsFocused();
+  const focusedRef = useRef(focused);
+  useEffect(() => {
+    focusedRef.current = focused;
+    if (readyRef.current) post(JSON.stringify({ type: 'pause', paused: !focused }));
+  }, [focused, post]);
 
   // "섬 넓히기" → 분화 시작 (VolcanoEruptionProvider 의 token 이 오른다)
   useEffect(() => {
@@ -292,7 +314,9 @@ export function IslandGame({
       switch (msg?.type) {
         case 'ready':
           readyRef.current = true;
+          h.onReady?.();
           if (stateRef.current) post(stateRef.current);
+          if (!focusedRef.current) post(JSON.stringify({ type: 'pause', paused: true }));
           if (preview || freezeInitial) {
             post(JSON.stringify({ type: 'camera-reset' }));
           } else if (pendingEruptRef.current) {

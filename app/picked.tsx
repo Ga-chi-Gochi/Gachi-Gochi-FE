@@ -7,8 +7,8 @@ import { FigButton } from '@/components/fig-button';
 import { FigScreen } from '@/components/fig-screen';
 import { art } from '@/constants/art';
 import { palette } from '@/constants/palette';
-import { ISLAND_HOME } from '@/constants/routes';
 import { useResponsive } from '@/hooks/use-responsive';
+import { goIslandHome } from '@/lib/go-island-home';
 
 export default function PickedScreen() {
   const { scale } = useResponsive();
@@ -36,7 +36,7 @@ export default function PickedScreen() {
         </View>
         <View style={{ flexDirection: 'row', gap: scale(10) }}>
           <FigButton label="하나 더 줍기" tone="white" onPress={() => router.replace('/camera')} />
-          <FigButton label="섬으로 돌아가기" onPress={() => router.replace(ISLAND_HOME)} />
+          <FigButton label="섬으로 돌아가기" onPress={() => goIslandHome()} />
         </View>
       </View>
     </FigScreen>

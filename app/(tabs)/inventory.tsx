@@ -1,7 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { GochiEggSection } from '@/components/inventory/gochi-egg-section';
 import { PixelSprite } from '@/components/pixel/pixel-sprite';
@@ -20,7 +20,6 @@ export default function InventoryScreen() {
     owned,
     placed,
     removeDecor,
-    startPlacing,
     exploreEggCount,
     gochiEggs,
     newGochiEggIds,
@@ -96,7 +95,6 @@ export default function InventoryScreen() {
           ) : (
             items.map((item) => {
               const placedEntry = placed.find((entry) => entry.itemId === item.id);
-              const zone = placedEntry ? ISLAND_ZONES.find((entry) => entry.id === placedEntry.zoneId) : null;
               const preferred = item.preferredZone
                 ? ISLAND_ZONES.find((entry) => entry.id === item.preferredZone)
                 : null;
@@ -121,7 +119,7 @@ export default function InventoryScreen() {
                         {item.detail}
                       </PixelText>
                       {placedEntry ? (
-                        <PixelChip label={`배치: ${zone?.name ?? placedEntry.zoneId}`} bg={pixel.sand} />
+                        <PixelChip label="섬에 놓여 있수다" bg={pixel.sand} />
                       ) : (
                         <PixelChip
                           label={preferred ? `추천: ${preferred.name}` : '보관중'}
@@ -137,14 +135,7 @@ export default function InventoryScreen() {
                     <PixelButton
                       label="섬에서 배치하기"
                       tone="green"
-                      onPress={() => {
-                        const ok = startPlacing(item.id);
-                        if (!ok) {
-                          Alert.alert('배치할 수 없어요', '이미 배치됐거나 없는 아이템이에요.');
-                          return;
-                        }
-                        router.push(ISLAND_HOME);
-                      }}
+                      onPress={() => router.navigate(`/(tabs)/shop?place=${item.id}&at=${Date.now()}` as Href)}
                     />
                   )}
                 </PixelPanel>

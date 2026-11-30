@@ -2,8 +2,8 @@
 // 좌표 단위는 RN 화면 dp. 카메라 배율에 기기 픽셀 비율(dpr)을 곱해서, 1dp = 도트 1칸이 기기 픽셀 정수배로 그려지게 한다.
 import Phaser from 'phaser';
 
+import { cellBox, cellOnLand } from '@/constants/island-cells';
 import { toIslandStage, type IslandStageId } from '@/constants/island-stages';
-import type { IslandZoneId } from '@/constants/island-zones';
 import { ISLAND_ZONES, getIslandStage } from '@/constants/island-zones';
 import { COLOR, PATTERNS } from '@/constants/pixel-patterns';
 import { pixel } from '@/constants/pixel-theme';
@@ -25,6 +25,7 @@ import { embedded, listen, send, type GameState, type ToGame, type ZoneBoxes } f
 import {
   CELL,
   FOREST_FRAME,
+  setDecorBlocks,
   SEA_PLAIN_COLOR,
   SHORE_FOAM,
   SHORE_TUCK,
@@ -35,6 +36,7 @@ import {
   stageArt,
   volcanoSlot,
   zoneFrame,
+  type WorldBox,
 } from './shape';
 import { ForestExplore } from './forestExplore';
 import {
@@ -679,12 +681,6 @@ export class IslandScene extends Phaser.Scene {
     }
   }
 
-  private openZones(state: GameState) {
-    const ids = new Set<IslandZoneId>(state.zones);
-    if (state.growing) ids.add(state.growing);
-    return [...ids];
-  }
-
   private applyState(next: GameState, force = false) {
     this.state = next;
     const hold = Boolean(this.ex && !this.ex.swapped);
@@ -1298,10 +1294,6 @@ export class IslandScene extends Phaser.Scene {
   }
 
   // ------------------------------------------------------------------ 장식 (BeachPlay decor + PlacedDecorDrop)
-  private frameBox(id: IslandZoneId) {
-    return zoneFrame(this.stage, id);
-  }
-
   /** RN useResponsive().scale 과 같다: PixelRatio.roundToNearestPixel(n × factor) */
   private sc(n: number) {
     return Math.round(n * this.state.factor * this.dpr) / this.dpr;
@@ -1334,28 +1326,21 @@ export class IslandScene extends Phaser.Scene {
     this.decorTweens = [];
     this.decor.removeAll(true);
     const s = this.state;
-    const open = new Set(this.openZones(s));
-    for (const zone of ISLAND_ZONES) {
-      const list = s.placed.filter((e) => e.zoneId === zone.id);
-      if (list.length === 0 || !open.has(zone.id)) continue;
-      const frame = this.frameBox(zone.id);
-      let x = frame.left + frame.width * 0.35;
-      const y = frame.top + frame.height * 0.45;
-      for (const entry of list.slice(0, 3)) {
-        const isFresh = s.lastPlaced?.itemId === entry.itemId;
-        const size = this.wu(isFresh ? 32 : 24);
-        if (isFresh) {
-          this.dropDecor(entry.sprite, x, y, size, this.freshShown !== entry.itemId);
-          x += size + this.wu(4);
-          continue;
-        }
-        const spr = this.dotSprite(entry.sprite, size);
-        if (!spr) continue;
-        spr.img.setPosition(x, y);
-        this.decor.add(spr.img);
-        x += spr.w + this.wu(4);
+    const blocks: WorldBox[] = [];
+    for (const entry of s.placed) {
+      if (!cellOnLand(this.stage, entry)) continue;
+      const box = cellBox(this.stage, entry);
+      blocks.push(box);
+      if (s.lastPlaced?.itemId === entry.itemId) {
+        this.dropDecor(entry.sprite, box.left, box.top, CELL, this.freshShown !== entry.itemId);
+        continue;
       }
+      const spr = this.dotSprite(entry.sprite, CELL);
+      if (!spr) continue;
+      spr.img.setPosition(box.left + (CELL - spr.w) / 2, box.top + (CELL - spr.h) / 2);
+      this.decor.add(spr.img);
     }
+    setDecorBlocks(blocks);
     this.freshShown = s.lastPlaced?.itemId ?? null;
   }
 

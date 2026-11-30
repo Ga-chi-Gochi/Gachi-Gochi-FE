@@ -95,6 +95,11 @@ type GameMessage =
 type IslandGameProps = {
   /** preview: 웰컴용. 파도만 보이고 탭·핀치·화산 입력은 막는다 */
   mode?: 'play' | 'preview';
+  /**
+   * true면 로컬 저장 진행도와 무관하게 첫 섬만 그린다.
+   * 웰컴(preview)·온보딩에서 사용. 게임 홈(play)에는 넘기지 않는다.
+   */
+  forceInitialIsland?: boolean;
   petOpen: boolean;
   /** 온보딩 스토리: 알 주변에 픽셀 느낌표 강조 */
   noticeEgg?: boolean;
@@ -103,8 +108,14 @@ type IslandGameProps = {
   onAsh: (ash: IslandAsh) => void;
 };
 
+/** 웰컴·온보딩용 — core만 열린 맨 첫 섬 */
+const INITIAL_ISLAND_ZONES: IslandZoneId[] = ['core'];
+const INITIAL_CREATURE_LEVEL = 1;
+const EMPTY_WEAR = { back: [] as string[], front: [] as string[] };
+
 export function IslandGame({
   mode = 'play',
+  forceInitialIsland = false,
   petOpen,
   noticeEgg = false,
   onTapCreature,
@@ -115,6 +126,8 @@ export function IslandGame({
   const { token, phase, calm, openFog, finish } = useVolcanoEruption();
   const { factor } = useResponsive();
   const preview = mode === 'preview';
+  /** 웰컴(preview)도 저장 섬이 비치지 않게 항상 첫 섬으로 고정 */
+  const freezeInitial = preview || forceInitialIsland;
   const [source, setSource] = useState<GameSource | null>(null);
   const [webKey, setWebKey] = useState(0);
   const webRef = useRef<WebViewHandle>(null);
@@ -191,33 +204,53 @@ export function IslandGame({
     () =>
       JSON.stringify({
         type: 'state',
-        zones: play.unlockedZones,
-        growing: play.zoneUnlockReveal?.zoneId ?? null,
-        level: play.growthReveal ? play.growthReveal.from.level : play.growthStage.level,
+        zones: freezeInitial ? INITIAL_ISLAND_ZONES : play.unlockedZones,
+        growing: freezeInitial ? null : (play.zoneUnlockReveal?.zoneId ?? null),
+        level: freezeInitial
+          ? INITIAL_CREATURE_LEVEL
+          : play.growthReveal
+            ? play.growthReveal.from.level
+            : play.growthStage.level,
         factor,
-        placed: placed
-          .map((entry) => ({ itemId: entry.itemId, x: entry.x, y: entry.y, sprite: getShopItem(entry.itemId)?.sprite ?? '' }))
-          .filter((entry) => entry.sprite),
-        lastPlaced: play.lastPlaced ? { itemId: play.lastPlaced.itemId, x: play.lastPlaced.x, y: play.lastPlaced.y } : null,
-        placing: Boolean(play.pendingPlaceItemId),
-        petOpen: preview ? false : petOpen,
+        placed: freezeInitial
+          ? []
+          : placed
+              .map((entry) => ({
+                itemId: entry.itemId,
+                x: entry.x,
+                y: entry.y,
+                sprite: getShopItem(entry.itemId)?.sprite ?? '',
+              }))
+              .filter((entry) => entry.sprite),
+        lastPlaced:
+          freezeInitial || !play.lastPlaced
+            ? null
+            : { itemId: play.lastPlaced.itemId, x: play.lastPlaced.x, y: play.lastPlaced.y },
+        placing: freezeInitial ? false : Boolean(play.pendingPlaceItemId),
+        petOpen: preview || freezeInitial ? false : petOpen,
         // preview 는 게임 쪽 locked 로 핀치·탭을 막고, RN 은 pointerEvents none 으로 한 번 더 막는다
-        locked: preview || Boolean(play.zoneUnlockReveal || play.pendingPlaceItemId),
+        locked:
+          preview ||
+          freezeInitial ||
+          Boolean(play.zoneUnlockReveal || play.pendingPlaceItemId),
         // 웰컴(preview)·모험 중에는 섬 고치를 숨긴다 (끝나면 다시 표시)
-        hideCreature: preview || play.isExploring,
+        hideCreature: preview || (!freezeInitial && play.isExploring),
         noticeEgg: !preview && noticeEgg,
         // 탐험 중에만 선택한 고치 애니. 끝나면 null → 게임에서 즉시 숨김
         explore:
-          !preview && play.exploreForestUnlocked && play.isExploring
+          !freezeInitial && play.exploreForestUnlocked && play.isExploring
             ? {
                 level: exploreGochiLevel(play.exploringGochiId),
                 character: exploreForestCharacter(play.exploringGochiId),
               }
             : null,
-        wear: { ...wearLayers(play.equipped), face: play.equipped.face, seat: play.equipped.seat },
+        wear: freezeInitial
+          ? EMPTY_WEAR
+          : { ...wearLayers(play.equipped), face: play.equipped.face, seat: play.equipped.seat },
       }),
     [
       factor,
+      freezeInitial,
       noticeEgg,
       petOpen,
       placed,
@@ -260,7 +293,7 @@ export function IslandGame({
         case 'ready':
           readyRef.current = true;
           if (stateRef.current) post(stateRef.current);
-          if (preview) {
+          if (preview || freezeInitial) {
             post(JSON.stringify({ type: 'camera-reset' }));
           } else if (pendingEruptRef.current) {
             pendingEruptRef.current = false;
@@ -304,8 +337,16 @@ export function IslandGame({
           break;
       }
     },
-    [post, preview],
+    [freezeInitial, post, preview],
   );
+
+  // 온보딩이 열리면 진행 중 섬에서 첫 섬으로 맞추고 카메라도 리셋한다
+  useEffect(() => {
+    if (!forceInitialIsland || preview || !readyRef.current) {
+      return;
+    }
+    post(JSON.stringify({ type: 'camera-reset' }));
+  }, [forceInitialIsland, post, preview]);
 
   // 웹: iframe 이 보낸 메시지만 받는다
   useEffect(() => {

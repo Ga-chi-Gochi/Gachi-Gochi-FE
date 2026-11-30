@@ -1,10 +1,10 @@
-import { router } from 'expo-router';
+import { Redirect, router, type Href } from 'expo-router';
 import { TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AssetImageButton } from '@/components/gachi-ui/asset-image-button';
 import { GalmuriText } from '@/components/gachi-ui/galmuri-text';
-import { AUTH_ENABLED } from '@/constants/auth';
+import { AUTH_ENABLED, AUTH_PAGES_ENABLED } from '@/constants/auth';
 import { gachiUi } from '@/constants/gachi-ui';
 import { ISLAND_HOME } from '@/constants/routes';
 import { uiButtons } from '@/constants/ui-assets';
@@ -13,6 +13,11 @@ import { useResponsive } from '@/hooks/use-responsive';
 export default function SignupScreen() {
   const { scale } = useResponsive();
   const insets = useSafeAreaInsets();
+
+  // 회원가입 페이지만 끄고, 웰컴은 유지한다
+  if (!AUTH_PAGES_ENABLED) {
+    return <Redirect href={'/welcome' as Href} />;
+  }
 
   return (
     <View

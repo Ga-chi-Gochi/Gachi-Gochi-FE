@@ -239,6 +239,7 @@ export default function IslandHomeScreen() {
     <View style={{ flex: 1 }}>
       {/* 섬 그림은 게임(웹뷰)이 그린다. 확대·이동·귤새 탭도 게임이 받는다. */}
       <IslandGame
+        forceInitialIsland={showGuide}
         petOpen={petOpen}
         noticeEgg={eggNotice}
         onTapCreature={openPet}

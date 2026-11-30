@@ -21,6 +21,7 @@ import { ExploreUnlockTour } from '@/components/tutorial/explore-unlock-tour';
 import { FeatureHelpOverlay } from '@/components/tutorial/feature-help';
 import { TutorialHomeCards } from '@/components/tutorial/tutorial-home-cards';
 import { useTutorial } from '@/components/tutorial/tutorial-provider';
+import { PET_FEATURE_ENABLED } from '@/constants/creature-interaction';
 import { pixel } from '@/constants/pixel-theme';
 import { useResponsive } from '@/hooks/use-responsive';
 import { readExploreIntroSeen, readExploreRewardIntroSeen } from '@/lib/explore-intro-state';
@@ -214,7 +215,7 @@ export default function IslandHomeScreen() {
   ]);
 
   const openPet = () => {
-    if (zoneUnlockReveal || pendingPlaceItemId) {
+    if (!PET_FEATURE_ENABLED || zoneUnlockReveal || pendingPlaceItemId) {
       return;
     }
     setPetOpen(true);

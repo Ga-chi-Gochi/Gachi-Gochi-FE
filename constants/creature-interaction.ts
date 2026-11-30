@@ -1,5 +1,8 @@
 /** 쓰다듬기·성장 연출 상수. 기획 확정 전 임시값. */
 
+/** false면 섬에서 쓰담쓰담 진입 비활성 (다시 켤 때 true) */
+export const PET_FEATURE_ENABLED = false;
+
 /** 쓰담 스트로크가 이만큼 모이면 XP 지급 */
 export const PET_STROKES_REQUIRED = 3;
 

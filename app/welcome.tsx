@@ -7,9 +7,18 @@ import { AssetImageButton } from '@/components/gachi-ui/asset-image-button';
 import { GalmuriText } from '@/components/gachi-ui/galmuri-text';
 import { IslandGame } from '@/components/island/island-game';
 import { VolcanoEruptionProvider } from '@/components/island/volcano-eruption';
+import { AUTH_PAGES_ENABLED } from '@/constants/auth';
 import { gachiUi } from '@/constants/gachi-ui';
+import { ISLAND_HOME } from '@/constants/routes';
 import { uiButtons, uiHud } from '@/constants/ui-assets';
 import { useResponsive } from '@/hooks/use-responsive';
+
+function enterIsland() {
+  if (router.canDismiss()) {
+    router.dismissAll();
+  }
+  router.replace(ISLAND_HOME);
+}
 
 const pixelImageStyle = Platform.OS === 'web' ? ({ imageRendering: 'pixelated' } as const) : undefined;
 
@@ -72,14 +81,26 @@ export default function WelcomeScreen() {
             label="들어가게"
             width={76}
             height={22}
-            onPress={() => router.push('/login' as Href)}
+            onPress={() => {
+              if (!AUTH_PAGES_ENABLED) {
+                enterIsland();
+                return;
+              }
+              router.push('/login' as Href);
+            }}
           />
           <AssetImageButton
             source={uiButtons.beigeSignup}
             label="회원가입허게"
             width={100}
             height={22}
-            onPress={() => router.push('/signup' as Href)}
+            onPress={() => {
+              if (!AUTH_PAGES_ENABLED) {
+                enterIsland();
+                return;
+              }
+              router.push('/signup' as Href);
+            }}
           />
         </View>
       </View>

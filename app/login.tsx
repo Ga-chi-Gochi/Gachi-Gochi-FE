@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { router, type Href } from 'expo-router';
+import { Redirect, router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Platform, Pressable, ScrollView, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AssetImageButton } from '@/components/gachi-ui/asset-image-button';
 import { GalmuriText } from '@/components/gachi-ui/galmuri-text';
 import { GachiTextField } from '@/components/gachi-ui/gachi-text-field';
-import { AUTH_ENABLED } from '@/constants/auth';
+import { AUTH_ENABLED, AUTH_PAGES_ENABLED } from '@/constants/auth';
 import { gachiUi } from '@/constants/gachi-ui';
 import { ISLAND_HOME } from '@/constants/routes';
 import { uiButtons, uiCharacter, uiHud } from '@/constants/ui-assets';
@@ -20,6 +20,11 @@ export default function LoginScreen() {
   const { scale } = useResponsive();
   const insets = useSafeAreaInsets();
   const [autoLogin, setAutoLogin] = useState(true);
+
+  // 로그인 페이지만 끄고, 웰컴은 유지한다
+  if (!AUTH_PAGES_ENABLED) {
+    return <Redirect href={'/welcome' as Href} />;
+  }
 
   const enter = () => {
     // 웰컴·로그인 스택을 비우고 섬으로. `/(tabs)` 는 `/` 로 접혀 웰컴으로 돌아가므로 island 경로만 쓴다.

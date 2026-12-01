@@ -239,6 +239,7 @@ export function WireButton({
   disabled = false,
   onPress,
   style,
+  text,
 }: {
   label: string;
   tone?: 'green' | 'beige';
@@ -246,6 +247,8 @@ export function WireButton({
   disabled?: boolean;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
+  /** 와이어프레임에서 글자 크기·글꼴을 따로 정한 버튼 (예: 걷기 보상 '확인했수다' = Galmuri9 20) */
+  text?: { size: number; family: string };
 }) {
   const u = useWireUnit();
   const [width, setWidth] = useState(0);
@@ -295,7 +298,7 @@ export function WireButton({
         />
       ) : null}
       <View style={{ paddingBottom: 3 * u }}>
-        <GalmuriText size={spec.text} center color={color} style={{ fontFamily: galmuri.bold }}>
+        <GalmuriText size={text?.size ?? spec.text} center color={color} style={{ fontFamily: text?.family ?? galmuri.bold }}>
           {label}
         </GalmuriText>
       </View>

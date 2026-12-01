@@ -425,14 +425,8 @@ function WalkingContent({
       </View>
       {!guided && showIntro ? <WalkingIntroPopup step={introStep} onNext={nextIntro} /> : null}
       {!guided && reward && introChecked && !showIntro ? (
-        // 10,000걸음 목표를 채워도 와이어프레임 보상 창 그대로, 뒤에 폭죽만 (따로 만든 축하 창은 와이어프레임에 없어서 뺌)
-        <WalkRewardPopup
-          coins={reward.coins}
-          xp={reward.xp}
-          steps={reward.topSteps}
-          onConfirm={dismissReward}
-          celebrate={reward.reachedGoal}
-        />
+        // 10,000걸음 목표를 채워도 와이어프레임 보상 창 그대로 (따로 만든 축하 창은 와이어프레임에 없어서 뺌). 폭죽은 보상 창마다 뒤에
+        <WalkRewardPopup coins={reward.coins} xp={reward.xp} steps={reward.topSteps} onConfirm={dismissReward} />
       ) : null}
       <WalkHomeInvite hidden={guided || showIntro || reward != null} />
       {noticeElement}

@@ -2,10 +2,12 @@ import { Image } from 'expo-image';
 import { type ReactNode, useEffect } from 'react';
 import { View } from 'react-native';
 
+import { GalmuriText } from '@/components/gachi-ui/galmuri-text';
 import { WireBox, WireButton, WirePixelBox } from '@/components/gachi-ui/wire-kit';
-import { snapArt, walkArt, walkPixelImage, walkUi } from '@/components/walking/walk-assets';
+import { walkPixelImage } from '@/components/walking/walk-assets';
 import { WalkFireworks } from '@/components/walking/walk-fireworks';
 import { WalkText } from '@/components/walking/walk-text';
+import { galmuri } from '@/constants/gachi-ui';
 import { useResponsive } from '@/hooks/use-responsive';
 import { useWireUnit } from '@/hooks/use-wire-unit';
 import { playSound } from '@/lib/sound';
@@ -15,12 +17,33 @@ type WalkRewardPopupProps = {
   xp: number;
   steps: number;
   onConfirm: () => void;
-  /** 오늘 목표(10,000걸음)를 채운 보상: 같은 와이어프레임 창 뒤로 폭죽만 터뜨린다 */
-  celebrate?: boolean;
 };
 
-const POPUP = { width: 328, top: 221, side: 16, cardGap: 26 };
+/**
+ * 와이어프레임 '걷기 보상 창'(피그마 3:2742) 치수. 판 328×300 · 제목 위 30 · 카드 위 69 · 카드 112×144 사이 38 · 버튼 위 237.
+ * 글자: 제목 Galmuri7 20 검정 · '+5 XP' Galmuri7 32(자간 −3.2) · 카드 '귤 10개' Galmuri9 18 · 걸음 Galmuri9 14 (#4D352D) · 버튼 Galmuri9 20.
+ */
+const POPUP = {
+  width: 328,
+  top: 221,
+  side: 16,
+  padTop: 30,
+  padSide: 33,
+  padBottom: 27,
+  title: 28,
+  titleGap: 11,
+  cardGap: 38,
+  buttonGap: 24,
+};
 const CARD = { width: 112, height: 144, line: 96 };
+/** 카드 안 자리 (와이어프레임 카드 그림 walk-reward-claimed 에서 잼): 귤 위 6 · 'XP' 글자 위 34 · '귤 N개' 위 72 · 줄 98 · 걸음 글자 위 108 */
+const WIRE_CARD = { art: 6, xp: 34, label: 72, line: 98, steps: 108, lineInset: 10 };
+const WIRE_INK = '#4D352D';
+/**
+ * 카드 그림(walk-reward-claimed.png)의 귤 + 동그란 체크를 고치지 않고 그 자리만 잘라 둔 그림 (바탕 베이지만 투명).
+ * 카드 112×144 기준 (30, 6)에 76×62. 귤·체크 모양은 이 카드 그림에만 있어서 따로 그리지 않고 그대로 놓는다.
+ */
+const CLAIMED_ART = { source: require('@/assets/ui/walking/walk-reward-claimed-art.png'), x: 30, y: 6, w: 76, h: 62 };
 /** 걷기 보상 카드 색 (와이어프레임 카드 그림에서 뽑음) */
 const CARD_COLOR = { outline: '#000000', fill: '#D9C39B', light: '#F2E9C7', line: '#8E7958', base: '#756348', ink: '#503E2C' } as const;
 
@@ -29,14 +52,14 @@ const CARD_COLOR = { outline: '#000000', fill: '#D9C39B', light: '#F2E9C7', line
  * 크기는 디자인 배율(scale) 그대로이고 화면보다 넓어지지 않는다.
  * 판·카드·버튼은 늘려도 깨지지 않는 도트 상자 부품으로 그린다 (예전 고정 그림은 배율에 따라 넘치거나 글자가 잘렸다).
  */
-export function WalkRewardPopup({ coins, xp, steps, onConfirm, celebrate = false }: WalkRewardPopupProps) {
+export function WalkRewardPopup({ coins, xp, steps, onConfirm }: WalkRewardPopupProps) {
   const { scale, width: screenWidth, height: screenHeight } = useResponsive();
-  const fruit = snapArt(scale(42), walkArt.tangerine);
-  const check = snapArt(scale(17), walkArt.check);
   const stepsLabel = `${steps} 걸음`;
   const panelWidth = Math.min(scale(POPUP.width), screenWidth - scale(POPUP.side) * 2);
-  const inner = panelWidth - scale(26) * 2;
+  const inner = panelWidth - scale(POPUP.padSide) * 2;
   const cardWidth = Math.min(scale(CARD.width), (inner - scale(POPUP.cardGap)) / 2);
+  /** 카드 그림 1px 이 화면에서 몇 pt 인지 */
+  const cardK = cardWidth / CARD.width;
 
   useEffect(() => {
     playSound('reward-coin');
@@ -56,37 +79,128 @@ export function WalkRewardPopup({ coins, xp, steps, onConfirm, celebrate = false
         alignItems: 'center',
         paddingTop: Math.max(scale(60), screenHeight * (POPUP.top / 852)),
       }}>
-      {celebrate ? <WalkFireworks /> : null}
-      <WireBox style={{ width: panelWidth, paddingHorizontal: scale(26), paddingTop: scale(26), paddingBottom: scale(30), alignItems: 'center', gap: scale(16) }}>
-        <WalkText size={17} center>
-          고생했수다! 보상 드리쿠다
-        </WalkText>
-        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: scale(POPUP.cardGap) }}>
-          <WalkRewardCard width={cardWidth} label={`귤 ${coins}개`} stepsLabel={stepsLabel}>
-            <View style={{ width: fruit, height: fruit }}>
-              <Image source={walkUi.tangerine} style={{ width: fruit, height: fruit, ...walkPixelImage }} contentFit="fill" />
-              <Image source={walkUi.check} style={{ position: 'absolute', right: -check / 2, bottom: 0, width: check, height: check, ...walkPixelImage }} contentFit="fill" />
-            </View>
+      {/* 보상을 받을 때마다 창 뒤로 폭죽 */}
+      <WalkFireworks />
+      <WireBox
+        style={{
+          width: panelWidth,
+          paddingHorizontal: scale(POPUP.padSide),
+          paddingTop: scale(POPUP.padTop),
+          paddingBottom: scale(POPUP.padBottom),
+          alignItems: 'center',
+        }}>
+        <View style={{ height: scale(POPUP.title), justifyContent: 'center' }}>
+          <GalmuriText size={20} center color="#000000" numberOfLines={1} style={{ fontFamily: galmuri.size7 }}>
+            고생했수다! 보상 드리쿠다
+          </GalmuriText>
+        </View>
+        <View
+          style={{ flexDirection: 'row', justifyContent: 'center', gap: scale(POPUP.cardGap), marginTop: scale(POPUP.titleGap) }}>
+          <WalkRewardCard
+            wireframe
+            artTop={CLAIMED_ART.y}
+            artLeft={CLAIMED_ART.x}
+            width={cardWidth}
+            label={`귤 ${coins}개`}
+            stepsLabel={stepsLabel}>
+            <Image
+              source={CLAIMED_ART.source}
+              style={{ width: CLAIMED_ART.w * cardK, height: CLAIMED_ART.h * cardK, ...walkPixelImage }}
+              contentFit="fill"
+            />
           </WalkRewardCard>
-          <WalkRewardCard width={cardWidth} stepsLabel={stepsLabel}>
-            <WalkText size={22} regular center numberOfLines={1}>
-              +{xp} XP
-            </WalkText>
+          <WalkRewardCard wireframe artTop={WIRE_CARD.xp} width={cardWidth} stepsLabel={stepsLabel}>
+            <GalmuriText
+              size={32}
+              center
+              color={WIRE_INK}
+              numberOfLines={1}
+              style={{ fontFamily: galmuri.size7, letterSpacing: -scale(3.2) }}>
+              {`+${xp} XP`}
+            </GalmuriText>
           </WalkRewardCard>
         </View>
-        <WireButton label="확인했수다" onPress={onConfirm} />
+        <WireButton
+          label="확인했수다"
+          onPress={onConfirm}
+          text={{ size: 20, family: galmuri.size9 }}
+          style={{ marginTop: scale(POPUP.buttonGap) }}
+        />
       </WireBox>
     </View>
   );
 }
 
-/** 보상 카드 한 장 (와이어프레임 카드 모양을 도트 상자로). 위칸에 그림·글자, 줄 밑에 걸음 수 */
-export function WalkRewardCard({ children, label, stepsLabel, width }: { children: ReactNode; label?: string; stepsLabel: string; width?: number }) {
+/**
+ * 보상 카드 한 장 (와이어프레임 카드 모양을 도트 상자로). 위칸에 그림·글자, 줄 밑에 걸음 수.
+ * wireframe = 걷기 보상 창: 와이어프레임 카드 그림의 자리·글자 크기 그대로 (WIRE_CARD). 아니면 예전 배치(봉그깅 보상 창).
+ */
+export function WalkRewardCard({
+  children,
+  label,
+  stepsLabel,
+  width,
+  wireframe = false,
+  artTop = WIRE_CARD.art,
+  artLeft,
+}: {
+  children: ReactNode;
+  label?: string;
+  stepsLabel: string;
+  width?: number;
+  wireframe?: boolean;
+  /** wireframe 일 때 위칸 그림·글자의 위쪽 (카드 112×144 기준) */
+  artTop?: number;
+  /** wireframe 일 때 위칸 그림의 왼쪽 (없으면 가운데) */
+  artLeft?: number;
+}) {
   const { scale } = useResponsive();
   const d = useWireUnit() * 2;
   const cardWidth = width ?? scale(CARD.width);
   const cardHeight = cardWidth * (CARD.height / CARD.width);
   const lineTop = cardHeight * (CARD.line / CARD.height);
+  const k = cardWidth / CARD.width;
+
+  if (wireframe) {
+    const at = (top: number) => ({ position: 'absolute', left: 0, right: 0, top: top * k, alignItems: 'center' }) as const;
+    return (
+      <WirePixelBox
+        outline={CARD_COLOR.outline}
+        fill={CARD_COLOR.fill}
+        highlight={CARD_COLOR.light}
+        base={CARD_COLOR.base}
+        style={{ width: cardWidth, height: cardHeight }}>
+        <View
+          style={
+            artLeft == null ? at(artTop) : { position: 'absolute', left: artLeft * k, top: artTop * k, alignItems: 'flex-start' }
+          }>
+          {children}
+        </View>
+        {label ? (
+          <View style={at(WIRE_CARD.label)}>
+            <GalmuriText size={18} center color={WIRE_INK} numberOfLines={1} style={{ fontFamily: galmuri.size9 }}>
+              {label}
+            </GalmuriText>
+          </View>
+        ) : null}
+        <View
+          style={{
+            position: 'absolute',
+            left: WIRE_CARD.lineInset * k,
+            right: WIRE_CARD.lineInset * k,
+            top: WIRE_CARD.line * k,
+            height: d,
+            backgroundColor: CARD_COLOR.line,
+          }}
+        />
+        <View style={at(WIRE_CARD.steps)}>
+          <GalmuriText size={14} center color={WIRE_INK} numberOfLines={1} style={{ fontFamily: galmuri.size9 }}>
+            {stepsLabel}
+          </GalmuriText>
+        </View>
+      </WirePixelBox>
+    );
+  }
 
   return (
     <WirePixelBox

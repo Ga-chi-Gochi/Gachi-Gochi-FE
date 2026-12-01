@@ -1,7 +1,8 @@
-import { router, useFocusEffect, type Href } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
+import { BonggingResultPopup, type BonggingResult } from '@/components/bongging/bongging-result-popup';
 import type { SpotlightHole } from '@/components/guide/guide-spotlight';
 import { exploreWestHoleFromCamera } from '@/components/island/explore-button-target';
 import { IslandGame, NO_ASH, type IslandAsh, type IslandCameraState } from '@/components/island/island-game';
@@ -13,9 +14,9 @@ import { HomeActivityToggle } from '@/components/island/home-activity-toggle';
 import { HomeSheet } from '@/components/island/home-sheet';
 import { IslandSideButtons } from '@/components/island/island-side-buttons';
 import { ResourceHeader } from '@/components/island/resource-header';
-import { ValuePracticePopup } from '@/components/gachi-ui';
 import { OnboardingFlow } from '@/components/onboarding/onboarding-flow';
 import { PixelButton, PixelText } from '@/components/pixel/pixel-ui';
+import { SoundSettingsRows } from '@/components/sound-settings';
 import { usePlayState } from '@/components/play-state';
 import { ExploreUnlockTour } from '@/components/tutorial/explore-unlock-tour';
 import { FeatureHelpOverlay } from '@/components/tutorial/feature-help';
@@ -26,6 +27,7 @@ import { pixel } from '@/constants/pixel-theme';
 import { useResponsive } from '@/hooks/use-responsive';
 import { readExploreIntroSeen, readExploreRewardIntroSeen } from '@/lib/explore-intro-state';
 import { hasSeenOnboarding, readCreatureName } from '@/lib/onboarding-state';
+import { playSound } from '@/lib/sound';
 
 /** 프로필에 보여줄 목 닉네임 */
 const PROFILE_NAME = '가치';
@@ -60,9 +62,6 @@ export default function IslandHomeScreen() {
     startHelp,
     startExploreRewardGuide,
     step: tutorialStep,
-    scope: tutorialScope,
-    enterScreen,
-    skip: skipTutorial,
   } = useTutorial();
   const [soundOn, setSoundOn] = useState(true);
   const [sheet, setSheet] = useState<SheetState>(null);
@@ -78,39 +77,18 @@ export default function IslandHomeScreen() {
   // 메뉴에서 온보딩을 다시 연 경우에만 true. 끝나면 튜토리얼도 다시 보기로 이어진다
   const [guideReplay, setGuideReplay] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [practiceOpen, setPracticeOpen] = useState(false);
   const [eggNotice, setEggNotice] = useState(false);
-
-  // 봉그깅·걷기 튜토리얼은 FAB 펼침 대신 가치 실천 팝업으로 이어진다
-  const practiceTourOpen = tutorialStep === 'bongging' || tutorialStep === 'walking';
-
-  const skipPracticeTour = () => {
-    setPracticeOpen(false);
-    skipTutorial();
-  };
-
-  const practiceTour =
-    tutorialStep === 'bongging'
-      ? {
-          kind: 'plogging' as const,
-          step: tutorialScope === 'full' ? 2 : 1,
-          total: tutorialScope === 'full' ? undefined : 1,
-          title: '봉그깅부터 볼게요',
-          body: '쓰레기를 주워 인증하면 경험치를 얻어요',
-          hint: '봉그깅을 눌러 보세요',
-          onSkip: skipPracticeTour,
-        }
-      : tutorialStep === 'walking'
-        ? {
-            kind: 'walk' as const,
-            step: tutorialScope === 'full' ? 3 : 1,
-            total: tutorialScope === 'full' ? undefined : 1,
-            title: '이번엔 걷기예요',
-            body: '걸은 만큼 귤과 경험치를 받아요',
-            hint: '걷기를 눌러 보세요',
-            onSkip: skipPracticeTour,
-          }
+  // 섬 게임 시작 작업(그림 읽기 등)이 끝났는지. 온보딩 첫 장면 애니메이션을 그 뒤에 시작한다
+  const [islandReady, setIslandReady] = useState(false);
+  // 봉그깅 결과(보상·하루 한도)는 홈 위에 띄운다 (와이어프레임 최신판 D13·D15)
+  const params = useLocalSearchParams<{ bongging?: string; xp?: string; count?: string }>();
+  const bonggingResult: BonggingResult | null =
+    params.bongging === 'reward'
+      ? { kind: 'reward', xp: Number(params.xp ?? 0), count: Number(params.count ?? 0) }
+      : params.bongging === 'limit'
+        ? { kind: 'limit' }
         : null;
+  const closeBonggingResult = () => router.setParams({ bongging: undefined, xp: undefined, count: undefined });
 
   useEffect(() => {
     let alive = true;
@@ -215,6 +193,8 @@ export default function IslandHomeScreen() {
   ]);
 
   const openPet = () => {
+    // 귤새를 누르면 짹 (쓰담쓰담이 꺼져 있어도 반응은 있게)
+    playSound('bird-chirp');
     if (!PET_FEATURE_ENABLED || zoneUnlockReveal || pendingPlaceItemId) {
       return;
     }
@@ -245,6 +225,7 @@ export default function IslandHomeScreen() {
         onTapCreature={openPet}
         onCamera={setCamera}
         onAsh={setAsh}
+        onReady={() => setIslandReady(true)}
       />
       {/* 온보딩 중에는 HUD를 숨겨 성장 안내 때 섬만 보이게 한다 */}
       {showGuide ? null : (
@@ -282,24 +263,7 @@ export default function IslandHomeScreen() {
         />
 
         <IslandSideButtons ashBottom={ash.bottom} />
-        <HomeActivityToggle tourEnabled={!showGuide} onPracticeRequest={() => setPracticeOpen(true)} />
-        <ValuePracticePopup
-          open={practiceOpen || practiceTourOpen}
-          tour={practiceTour}
-          onClose={() => {
-            if (practiceTour) {
-              return;
-            }
-            setPracticeOpen(false);
-          }}
-          onStart={(kind) => {
-            setPracticeOpen(false);
-            if (practiceTourOpen) {
-              enterScreen(kind === 'walk' ? 'walking' : 'bongging');
-            }
-            router.push((kind === 'walk' ? '/walking' : '/camera') as Href);
-          }}
-        />
+        <HomeActivityToggle tourEnabled={!showGuide} />
 
         <HomeSheet
           open={sheet != null}
@@ -344,6 +308,10 @@ export default function IslandHomeScreen() {
           ) : sheet?.kind === 'settings' ? (
             <View style={{ gap: scale(10) }}>
               <PixelText size={12} color={pixel.muted}>
+                소리
+              </PixelText>
+              <SoundSettingsRows />
+              <PixelText size={12} color={pixel.muted}>
                 도움말
               </PixelText>
               <PixelText size={14} weight="500">
@@ -372,9 +340,11 @@ export default function IslandHomeScreen() {
             onDone={acknowledgeExploreEggReveal}
           />
         ) : null}
+        {bonggingResult && !growthReveal ? <BonggingResultPopup result={bonggingResult} onClose={closeBonggingResult} /> : null}
       </View>
       {showGuide ? (
         <OnboardingFlow
+          islandReady={islandReady}
           initialName={creatureName}
           onEggNotice={setEggNotice}
           onDone={(name) => {

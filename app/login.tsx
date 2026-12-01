@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { Redirect, router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Pressable, ScrollView, Switch, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AssetImageButton } from '@/components/gachi-ui/asset-image-button';
@@ -10,16 +10,18 @@ import { GachiTextField } from '@/components/gachi-ui/gachi-text-field';
 import { AUTH_ENABLED, AUTH_PAGES_ENABLED } from '@/constants/auth';
 import { gachiUi } from '@/constants/gachi-ui';
 import { ISLAND_HOME } from '@/constants/routes';
-import { uiButtons, uiCharacter, uiHud } from '@/constants/ui-assets';
+import { uiButtons, uiCharacter, uiHud, uiWire } from '@/constants/ui-assets';
 import { useResponsive } from '@/hooks/use-responsive';
+import { useWireUnit } from '@/hooks/use-wire-unit';
 
 const pixelImageStyle = Platform.OS === 'web' ? ({ imageRendering: 'pixelated' } as const) : undefined;
 
 /** 와이어프레임 로그인 (PDF 2페이지) */
 export default function LoginScreen() {
-  const { scale } = useResponsive();
+  const { scale, width } = useResponsive();
   const insets = useSafeAreaInsets();
   const [autoLogin, setAutoLogin] = useState(true);
+  const u = useWireUnit();
 
   // 로그인 페이지만 끄고, 웰컴은 유지한다
   if (!AUTH_PAGES_ENABLED) {
@@ -40,67 +42,67 @@ export default function LoginScreen() {
         contentContainerStyle={{
           flexGrow: 1,
           justifyContent: 'center',
-          paddingTop: insets.top + scale(28),
+          paddingTop: insets.top + scale(24),
           paddingBottom: insets.bottom + scale(24),
-          paddingHorizontal: scale(32),
+          paddingHorizontal: scale(24),
           alignItems: 'center',
-          gap: scale(16),
         }}
         keyboardShouldPersistTaps="handled">
-        <View style={{ alignItems: 'center', gap: scale(8) }}>
-          <Image
-            source={uiHud.logo}
-            style={{ width: scale(156), height: scale(52), ...pixelImageStyle }}
-            contentFit="contain"
-            accessibilityLabel="가치고치"
-          />
-          <Image
-            source={uiCharacter.adult}
-            style={{ width: scale(96), height: scale(104), ...pixelImageStyle }}
-            contentFit="contain"
-          />
-        </View>
+        {/* 와이어프레임 D02: 로고 264×88 → 귤새 128 → 입력칸 280×36 두 개 → 자동 로그인 → 버튼 */}
+        <Image
+          source={uiHud.logo}
+          style={{ width: scale(264), height: scale(88), ...pixelImageStyle }}
+          contentFit="contain"
+          accessibilityLabel="가치고치"
+        />
+        <Image
+          source={uiCharacter.adult}
+          style={{ width: scale(128), height: scale(128), marginTop: scale(22), ...pixelImageStyle }}
+          contentFit="contain"
+        />
 
-        <View style={{ alignSelf: 'stretch', gap: scale(12) }}>
+        <View style={{ marginTop: scale(52), gap: scale(12) }}>
           <GachiTextField
+            framed
             placeholder="이메일을 작성하세요"
             editable={AUTH_ENABLED}
             keyboardType="email-address"
             autoCapitalize="none"
           />
-          <GachiTextField placeholder="비밀번호를 입력하세요" editable={AUTH_ENABLED} secureTextEntry />
+          <GachiTextField framed placeholder="비밀번호를 입력하세요" editable={AUTH_ENABLED} secureTextEntry />
         </View>
 
         <Pressable
-          accessibilityRole="button"
+          accessibilityRole="switch"
           accessibilityLabel="자동 로그인"
+          accessibilityState={{ checked: autoLogin }}
           onPress={() => setAutoLogin((v) => !v)}
           style={{
-            alignSelf: 'stretch',
+            width: Math.min(scale(280), width - scale(48)),
+            marginTop: scale(16),
             flexDirection: 'row',
             alignItems: 'center',
             gap: scale(10),
           }}>
-          <Switch
-            value={autoLogin}
-            onValueChange={setAutoLogin}
-            trackColor={{ false: gachiUi.gray, true: gachiUi.green }}
-            thumbColor={gachiUi.white}
+          <Image
+            source={autoLogin ? uiWire.toggleOn : uiWire.toggleOff}
+            style={{ width: 48 * u, height: 28 * u, ...pixelImageStyle }}
+            contentFit="contain"
           />
-          <GalmuriText size={9}>자동 로그인</GalmuriText>
+          <GalmuriText size={12}>자동 로그인</GalmuriText>
         </Pressable>
 
-        <View style={{ alignItems: 'center', gap: scale(12), paddingTop: scale(8) }}>
-          <AssetImageButton source={uiButtons.greenLogin} label="들어가게" width={76} height={22} onPress={enter} />
+        <View style={{ alignItems: 'center', gap: scale(4), marginTop: scale(32) }}>
+          <AssetImageButton source={uiButtons.greenLogin} label="들어가게" width={204} height={60} onPress={enter} />
           <AssetImageButton
             source={uiButtons.beigeSignup}
             label="회원가입허게"
-            width={100}
-            height={22}
+            width={204}
+            height={44}
             onPress={() => router.push('/signup' as Href)}
           />
           {!AUTH_ENABLED ? (
-            <GalmuriText size={9} color={gachiUi.inkSoft} center>
+            <GalmuriText size={11} color={gachiUi.inkSoft} center style={{ marginTop: scale(12) }}>
               백엔드 연동 전이라 홈으로 바로 들어갈 수 있어요
             </GalmuriText>
           ) : null}

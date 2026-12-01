@@ -24,14 +24,20 @@ export type GameState = {
   /** 온보딩 스토리: 알 주변에 느낌표 강조 이펙트를 켠다 */
   noticeEgg?: boolean;
   /** level·character 는 모험 보내기에서 고른 고치. 탐험 중에만 숲 애니로 보인다 */
-  explore: { level: number; character?: 'adult' | 'juvenile' } | null;
+  /** found: 탐험 시간이 끝남 → 찾기(폭죽) 장면, 보상 창을 닫을 때까지 물건을 이고 기다림 */
+  explore: { level: number; character?: 'adult' | 'juvenile'; found?: boolean } | null;
   wear?: { back: string[]; front: string[]; face?: string; seat?: string };
 };
 
 export type ZoneBox = { left: number; top: number; width: number; height: number };
 export type ZoneBoxes = Partial<Record<IslandZoneId, ZoneBox>>;
 
-export type ToGame = ({ type: 'state' } & GameState) | { type: 'erupt' } | { type: 'camera-reset' };
+export type ToGame =
+  | ({ type: 'state' } & GameState)
+  | { type: 'erupt' }
+  | { type: 'camera-reset' }
+  /** 섬 화면이 가려지면(다른 화면이 위에 뜸) 게임 루프를 재운다 */
+  | { type: 'pause'; paused: boolean };
 
 export type FromGame =
   | { type: 'ready' }

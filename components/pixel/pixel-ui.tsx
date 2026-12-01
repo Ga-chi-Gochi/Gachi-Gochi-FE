@@ -2,28 +2,41 @@ import { type ReactNode } from 'react';
 import { Pressable, Text, View, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ScreenEnter } from '@/components/screen-enter';
 import { pixel } from '@/constants/pixel-theme';
 import { useResponsive } from '@/hooks/use-responsive';
+import { playButtonSound } from '@/lib/sound';
 
-export function PixelScreen({ children, sky = true }: { children: ReactNode; sky?: boolean }) {
+/** background 를 주면 그 색으로 깐다 (상점·도감처럼 와이어프레임 크림 바탕) */
+export function PixelScreen({
+  children,
+  sky = true,
+  background,
+}: {
+  children: ReactNode;
+  sky?: boolean;
+  background?: string;
+}) {
   return (
-    <View style={{ flex: 1, backgroundColor: sky ? pixel.sky : pixel.paper }}>
-      {sky ? (
-        <View
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            top: 0,
-            right: 0,
-            left: 0,
-            height: '42%',
-            backgroundColor: pixel.skyDeep,
-            opacity: 0.35,
-          }}
-        />
-      ) : null}
-      <SafeAreaView style={{ flex: 1 }}>{children}</SafeAreaView>
-    </View>
+    <ScreenEnter style={{ backgroundColor: background ?? (sky ? pixel.sky : pixel.paper) }}>
+      <View style={{ flex: 1, backgroundColor: background ?? (sky ? pixel.sky : pixel.paper) }}>
+        {sky ? (
+          <View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              top: 0,
+              right: 0,
+              left: 0,
+              height: '42%',
+              backgroundColor: pixel.skyDeep,
+              opacity: 0.35,
+            }}
+          />
+        ) : null}
+        <SafeAreaView style={{ flex: 1 }}>{children}</SafeAreaView>
+      </View>
+    </ScreenEnter>
   );
 }
 
@@ -110,7 +123,10 @@ export function PixelButton({
       accessibilityRole="button"
       accessibilityState={{ disabled: Boolean(disabled) }}
       disabled={disabled}
-      onPress={onPress}
+      onPress={() => {
+        playButtonSound(label);
+        onPress();
+      }}
       style={{
         minHeight: scale(large ? 56 : 44),
         paddingHorizontal: scale(14),
@@ -128,7 +144,15 @@ export function PixelButton({
   );
 }
 
-export function PixelChip({ label, color = pixel.ink, bg = pixel.white }: { label: string; color?: string; bg?: string }) {
+export function PixelChip({
+  label,
+  color = pixel.ink,
+  bg = pixel.white,
+}: {
+  label: string;
+  color?: string;
+  bg?: string;
+}) {
   const { scale } = useResponsive();
   return (
     <View

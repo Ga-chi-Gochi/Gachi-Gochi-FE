@@ -19,6 +19,8 @@ export const uiButtons = {
   greenAllow: require('@/assets/ui/buttons/btn-green-allow.png'),
   greenStart: require('@/assets/ui/buttons/btn-green-start.png'),
   greenWideStart: require('@/assets/ui/buttons/btn-green-wide-start.png'),
+  greenWideReward: require('@/assets/ui/buttons/btn-green-wide-reward.png'),
+  greenPlace: require('@/assets/ui/buttons/btn-green-place.png'),
   greenAdventure: require('@/assets/ui/buttons/btn-green-adventure.png'),
   greenNext: require('@/assets/ui/buttons/btn-green-next.png'),
   greenVerify: require('@/assets/ui/buttons/btn-green-verify.png'),
@@ -109,3 +111,25 @@ export const uiExplore = {
 } as const;
 
 export type UiIconButtonKind = keyof typeof uiButtons;
+
+/** 와이어프레임(피그마 fLPb7yKioHNwxSgfbJxuOn) 에서 뽑은 부품 — 1배(pt) 크기 그대로 */
+export const uiWire = {
+  inputField: require('@/assets/ui/wireframe/input-field.png'),
+  toggleOn: require('@/assets/ui/wireframe/toggle-on.png'),
+  toggleOff: require('@/assets/ui/wireframe/toggle-off.png'),
+  popupPanel: require('@/assets/ui/wireframe/popup-panel.png'),
+  btnTextPrimary: require('@/assets/ui/wireframe/btn-text-primary.png'),
+  btnTextSecondary: require('@/assets/ui/wireframe/btn-text-secondary.png'),
+  btnTextSmall: require('@/assets/ui/wireframe/btn-text-small.png'),
+  cardProduct: require('@/assets/ui/wireframe/card-product.png'),
+  cardProductSelected: require('@/assets/ui/wireframe/card-product-selected.png'),
+  coinS: require('@/assets/ui/wireframe/coin-s.png'),
+  hudPill: require('@/assets/ui/wireframe/hud-pill.png'),
+  walkBoard: require('@/assets/ui/wireframe/walk-board.png'),
+  walkBubble: require('@/assets/ui/wireframe/walk-bubble.png'),
+  walkBar: require('@/assets/ui/wireframe/walk-bar.png'),
+  walkSlot: require('@/assets/ui/wireframe/walk-slot.png'),
+  walkCheck: require('@/assets/ui/wireframe/walk-check.png'),
+  /** 걷기 보상 카드(112×144) — 와이어프레임 카드에서 예시 그림·글자를 비운 판 */
+  walkCard: require('@/assets/ui/wireframe/walk-card-blank.png'),
+} as const;

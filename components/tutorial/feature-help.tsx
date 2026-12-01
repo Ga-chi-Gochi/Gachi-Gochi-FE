@@ -1,10 +1,13 @@
 import { useEffect } from 'react';
 import { BackHandler, Pressable, View } from 'react-native';
 
-import { PixelButton, PixelPanel, PixelText } from '@/components/pixel/pixel-ui';
+import { GalmuriText } from '@/components/gachi-ui/galmuri-text';
+import { WireBox, WireButton, wireColor } from '@/components/gachi-ui/wire-kit';
+import { gachiUi, galmuri } from '@/constants/gachi-ui';
 import { getFeatureHelp, type FeatureHelpTopic } from '@/constants/feature-help';
 import { pixel } from '@/constants/pixel-theme';
 import { useResponsive } from '@/hooks/use-responsive';
+import { playSound } from '@/lib/sound';
 
 export type { FeatureHelpTopic };
 
@@ -23,7 +26,10 @@ export function FeatureHelpButton({ onPress, size = 42 }: { onPress: () => void;
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="도움말"
-      onPress={onPress}
+      onPress={() => {
+        playSound('ui-tap');
+        onPress();
+      }}
       hitSlop={8}
       style={{ width: box, height: box, alignItems: 'center', justifyContent: 'center' }}>
       {({ pressed }) => (
@@ -39,9 +45,9 @@ export function FeatureHelpButton({ onPress, size = 42 }: { onPress: () => void;
             borderColor: pixel.ink,
             opacity: pressed ? 0.92 : 1,
           }}>
-          <PixelText size={glyph} color={pixel.ink} center>
+          <GalmuriText size={glyph} color={pixel.ink} center style={{ fontFamily: galmuri.bold }}>
             ?
-          </PixelText>
+          </GalmuriText>
         </View>
       )}
     </Pressable>
@@ -88,15 +94,19 @@ export function FeatureHelpOverlay({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="도움말 닫기"
-        onPress={onClose}
+        onPress={() => {
+          playSound('ui-back');
+          onClose();
+        }}
         style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: pixel.dim }}
       />
       <View style={{ width: '100%', maxWidth: scale(360), alignSelf: 'center' }}>
-        <PixelPanel style={{ padding: scale(18), gap: scale(14) }}>
-          <PixelText size={18} center>
+        <WireBox
+          style={{ paddingHorizontal: scale(26), paddingTop: scale(24), paddingBottom: scale(26), gap: scale(14) }}>
+          <GalmuriText size={16} bold center style={{ fontFamily: galmuri.bold }}>
             {help.title}
-          </PixelText>
-          <View style={{ gap: scale(8) }}>
+          </GalmuriText>
+          <View style={{ gap: scale(10) }}>
             {help.lines.map((line, index) => (
               <View key={line} style={{ flexDirection: 'row', alignItems: 'center', gap: scale(10) }}>
                 <View
@@ -105,24 +115,22 @@ export function FeatureHelpOverlay({
                     height: scale(24),
                     alignItems: 'center',
                     justifyContent: 'center',
-                    backgroundColor: pixel.tangerine,
+                    backgroundColor: gachiUi.green,
                     borderWidth: scale(2),
-                    borderColor: pixel.ink,
+                    borderColor: wireColor.outline,
                   }}>
-                  <PixelText size={12} color={pixel.white}>
+                  <GalmuriText size={11} color={wireColor.white} style={{ fontFamily: galmuri.bold }}>
                     {String(index + 1)}
-                  </PixelText>
+                  </GalmuriText>
                 </View>
                 <View style={{ flex: 1 }}>
-                  <PixelText size={14} weight="500">
-                    {line}
-                  </PixelText>
+                  <GalmuriText size={12}>{line}</GalmuriText>
                 </View>
               </View>
             ))}
           </View>
-          <PixelButton label="알겠어요" onPress={onClose} />
-        </PixelPanel>
+          <WireButton label="알겐마씨" size="stretch" onPress={onClose} />
+        </WireBox>
       </View>
     </View>
   );

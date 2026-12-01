@@ -10,31 +10,33 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AssetImageButton } from '@/components/gachi-ui/asset-image-button';
 import { GalmuriText } from '@/components/gachi-ui/galmuri-text';
-import { GachiIconButton } from '@/components/gachi-ui/gachi-button';
 import { type SpotlightHole } from '@/components/guide/guide-spotlight';
 import { usePlayState } from '@/components/play-state';
 import { FeatureHelpOverlay } from '@/components/tutorial/feature-help';
 import { TutorialOverlay } from '@/components/tutorial/tutorial-overlay';
 import { useTutorial } from '@/components/tutorial/tutorial-provider';
-import { gachiUi } from '@/constants/gachi-ui';
+import { gachiUi, galmuri } from '@/constants/gachi-ui';
 import { palette } from '@/constants/palette';
-import { ISLAND_HOME } from '@/constants/routes';
 import { uiButtons, uiCamera } from '@/constants/ui-assets';
 import { useResponsive } from '@/hooks/use-responsive';
 import { isBonggingDailyLimitReached } from '@/lib/bongging-daily';
 import { confirmOfflineCertification } from '@/lib/confirm-offline-certification';
 import { resolveBonggingLocation } from '@/lib/resolve-bongging-location';
+import { goIslandHome } from '@/lib/go-island-home';
 
 const pixelImageStyle = Platform.OS === 'web' ? ({ imageRendering: 'pixelated' } as const) : undefined;
 
 type ViewNode = ComponentRef<typeof View>;
+
+/** 위 줄 (걷기 화면과 같은 크기) */
+const HEADER = { height: 79, center: 47, back: 50, icon: 50 };
 
 function leaveCamera() {
   if (router.canGoBack()) {
     router.back();
     return;
   }
-  router.replace(ISLAND_HOME);
+  goIslandHome();
 }
 
 /**
@@ -270,39 +272,30 @@ export default function CameraScreen() {
         style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top + scale(120), pointerEvents: 'none' }}
       />
       <View style={{ flex: 1, paddingTop: insets.top }}>
-        {/* 헤더: ← | 봉그깅 | 도움 */}
-        <View style={{ marginTop: scale(6), height: scale(40), justifyContent: 'center' }}>
+        {/* 헤더(와이어프레임 최신판): ← 50 | 봉그깅 크게 | 봉투 동그란 버튼(도움말) */}
+        <View style={{ height: scale(HEADER.height), justifyContent: 'center' }}>
           <View
             ref={closeRef}
             collapsable={false}
             onLayout={guided ? measureClose : undefined}
-            style={{ position: 'absolute', left: Math.max(insets.left, sidePad), top: '50%', marginTop: -scale(16) }}>
-            <GachiIconButton kind="squareBack" label="뒤로" size={32} onPress={leaveCamera} />
+            style={{ position: 'absolute', left: Math.max(insets.left, scale(20)), top: scale(HEADER.center - HEADER.back / 2) }}>
+            <AssetImageButton source={uiButtons.squareBack} label="뒤로" width={HEADER.back} height={HEADER.back} onPress={leaveCamera} />
           </View>
           <View
-            pointerEvents="box-none"
-            style={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              top: 0,
-              bottom: 0,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}>
-            <GalmuriText size={14} bold color={gachiUi.white} center>
+            pointerEvents="none"
+            style={{ position: 'absolute', left: 0, right: 0, top: scale(HEADER.center - 16), height: scale(32), alignItems: 'center', justifyContent: 'center' }}>
+            <GalmuriText size={22} bold color={gachiUi.white} center style={{ fontFamily: galmuri.bold }}>
               봉그깅
             </GalmuriText>
           </View>
           {guided ? null : (
-            <View style={{ position: 'absolute', right: Math.max(insets.right, sidePad), top: '50%', marginTop: -scale(16) }}>
-              <GachiIconButton kind="squareSettings" label="도움말" size={32} onPress={() => setHelpOpen(true)} />
+            <View style={{ position: 'absolute', right: Math.max(insets.right, scale(20)), top: scale(HEADER.center - HEADER.icon / 2) }}>
+              <AssetImageButton source={uiButtons.roundBond} label="봉그깅 도움말" width={HEADER.icon} height={HEADER.icon} onPress={() => setHelpOpen(true)} />
             </View>
           )}
         </View>
-
         {/* 가이드 말풍선 — 와프 두 문구 에셋 교대 */}
-        <View style={{ marginTop: scale(10), alignItems: 'center', paddingHorizontal: sidePad }}>
+        <View style={{ marginTop: scale(4), alignItems: 'center', paddingHorizontal: sidePad }}>
           <Image
             source={guideSource}
             style={{ width: bubbleWidth, height: bubbleWidth * (52 / 380), ...pixelImageStyle }}
@@ -323,10 +316,11 @@ export default function CameraScreen() {
           }}>
           {granted || guided ? (
             <View style={{ width: finder, height: finder, alignItems: 'center', justifyContent: 'center' }}>
+              {/* 굵은 베이지 모서리 틀 (와이어프레임 최신판) */}
               <Image
-                source={uiCamera.corners}
+                source={uiCamera.frameBeige}
                 style={{ position: 'absolute', width: finder, height: finder, ...pixelImageStyle }}
-                contentFit="contain"
+                contentFit="fill"
               />
             </View>
           ) : (
@@ -424,9 +418,9 @@ export default function CameraScreen() {
         <TutorialOverlay
           step={tutorial.scope === 'full' ? 2 : 1}
           total={tutorial.scope === 'full' ? undefined : 1}
-          title="봉그깅은 이렇게 해요"
-          body="쓰레기를 사진으로 찍어 인증하면 경험치를 얻어요. 경험치가 쌓이면 고치가 자라요."
-          hint="왼쪽 위 뒤로 버튼을 눌러 돌아가요"
+          title="봉그깅을 영해마씸"
+          body="쓰레기를 사진 찍어그넹 인증하민 경험치를 얻주게, 경험치가 쌓이민 고치가 자라마씸!"
+          hint="왼쪽 위 뒤로가기 버튼 눌렁 돌아가게"
           hole={focusHole ? () => focusHole : undefined}
           placement="below"
           align="start"

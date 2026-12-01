@@ -16,7 +16,8 @@ export const ISLAND_STAGE3_ART = {
  * Phaser 정적 숲·탐험 애니·RN 터치·튜토리얼이 같은 박스를 쓴다.
  * (west 구역과 별개 — 배치 구역 west 는 서쪽 육지, 탐험은 이 숲 박스)
  */
-export const ISLAND_FOREST_ART = { x: 28, y: 36, w: 192, h: 128 } as const;
+// 숲 = 디자이너 숲(192×128)의 0.85배(163×109, 2026-11-26 결정). 원래 자리의 왼쪽·바닥(y 164)에 맞춰 놓는다
+export const ISLAND_FOREST_ART = { x: 28, y: 55, w: 163, h: 109 } as const;
 
 export const ISLAND_FOREST_SHARE = {
   x: ISLAND_FOREST_ART.x / ISLAND_STAGE3_ART.width,

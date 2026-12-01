@@ -59,6 +59,7 @@ import {
 import { MOTION_RULES, MOTION_SEQ, type MotionStageId } from './motion';
 import { Player } from './player';
 import { SeaClock, waveLag } from './seaClock';
+import { readPixels, SHORE_LAP_PAD, ShoreLap } from './shoreLap';
 import { crossesVolcano, keepOnLand, settleOnLand, shiftEngine, walkSetup, type WalkSetup } from './walker';
 
 import eggUrl from '../assets/island-v3/gyulsae-egg.png';
@@ -69,11 +70,17 @@ import stage1Url from '../assets/island-v3/stage1.png';
 import stage2Url from '../assets/island-v3/stage2.png';
 import stage3Url from '../assets/island-v3/stage3.png';
 import seaShoreSoftUrl from '../assets/tiles-v2/sea-shore-soft.png';
+import lapAtlasUrl from '../assets/shore/lap-atlas.png';
+import lapMap1Url from '../assets/shore/stage1-lap-map.png';
+import lapMap2Url from '../assets/shore/stage2-lap-map.png';
+import lapMap3Url from '../assets/shore/stage3-lap-map.png';
 
 /** 지수 님 모션 시트 (assets/motion/sheets 를 1/8 로 줄인 32px 칸). 키 = 파일 이름 */
 const motionUrls = import.meta.glob('../assets/motion/*.png', { eager: true, import: 'default' }) as Record<string, string>;
 
 const stageUrls: Record<IslandStageId, string> = { 1: stage1Url, 2: stage2Url, 3: stage3Url };
+/** 해안 '잔잔한 물가 + 흰 거품 조금' 지도 (shoreLap.ts) */
+const lapMapUrls: Record<IslandStageId, string> = { 1: lapMap1Url, 2: lapMap2Url, 3: lapMap3Url };
 
 const shopUrls = import.meta.glob('../assets/shop/*.png', { eager: true, import: 'default' }) as Record<string, string>;
 const wearUrls = import.meta.glob('../assets/wear/*.png', { eager: true, import: 'default' }) as Record<string, string>;
@@ -89,6 +96,8 @@ const FACE_TRACK_ANIMS = new Set(Object.keys(FACE_OFFSETS));
 
 // ------------------------------------------------------------------ 카메라 (island-camera.tsx)
 const MIN_ZOOM = 0.62;
+/** 깊은 바다를 까는 판 한 장 크기 (px). 32 의 배수, 폰 최대 텍스처(4096) 안 */
+const SEA_BLOCK_PX = 1024;
 const MAX_ZOOM = 2.8;
 const PAN_START = 12;
 const HOME = { width: 390, height: 844, centerX: 204, centerY: 488, tile: 40, spanX: 340, spanY: 552 };
@@ -229,6 +238,14 @@ type Expand = {
   swapped: boolean;
 };
 
+/** 알 반짝 십자 자리 (알 그림 32칸 기준, 십자 가운데 칸). 알 머리 위는 말풍선 자리라 비움 */
+const NOTICE_SPARKS = [
+  { x: 4, y: 10 },
+  { x: 27, y: 7 },
+  { x: 7, y: 26 },
+  { x: 29, y: 23 },
+] as const;
+
 export class IslandScene extends Phaser.Scene {
   private dpr = 1;
   private W = 0;
@@ -245,9 +262,15 @@ export class IslandScene extends Phaser.Scene {
   private sea!: Phaser.GameObjects.Container;
   private seaClock = new SeaClock();
   private centerCol = 0;
+  private seaKey = '';
   private stage: IslandStageId = 1;
   private water!: Phaser.GameObjects.Container;
   private rampBlocks: { img: Phaser.GameObjects.Image; lag: number }[] = [];
+  /** 해안 물가·거품 층 (섬 그림 위, 사방 SHORE_LAP_PAD 넓게) */
+  private lapImg!: Phaser.GameObjects.Image;
+  private lap: ShoreLap | null = null;
+  private lapKey = '';
+  private lapAtlas: ImageData | null = null;
   private quake!: Phaser.GameObjects.Container;
   private terrain!: Phaser.GameObjects.Image;
   private forest!: Phaser.GameObjects.Container;
@@ -263,6 +286,7 @@ export class IslandScene extends Phaser.Scene {
   private wearKey = '';
   /** 온보딩: 알을 가리키는 픽셀 느낌표·반짝이 */
   private notice!: Phaser.GameObjects.Container;
+  private noticeBubble!: Phaser.GameObjects.Image;
   private noticeBang!: Phaser.GameObjects.Image;
   private noticeSparks: Phaser.GameObjects.Image[] = [];
   private explore!: Phaser.GameObjects.Container;
@@ -331,6 +355,8 @@ export class IslandScene extends Phaser.Scene {
       });
     }
     this.load.spritesheet('tile-sea-shore-soft', seaShoreSoftUrl, { frameWidth: 32, frameHeight: 32 });
+    this.load.image('shore-lap-atlas', lapAtlasUrl);
+    for (const [id, url] of Object.entries(lapMapUrls)) this.load.image(`shore-lap-map${id}`, url);
     this.load.image('v3-sea-plain', seaPlainUrl);
     for (const [id, url] of Object.entries(stageUrls)) this.load.image(`v3-stage${id}`, url);
     this.load.image('gyulsae-egg', eggUrl);
@@ -369,9 +395,11 @@ export class IslandScene extends Phaser.Scene {
     // 얕은 물(3단계 색 블록·디더링 점·반짝이)과 남쪽 해안 파도 띠. 땅 아래에 깔리고 땅과 같이 흔들린다
     this.water = this.add.container(0, 0);
     this.terrain = this.add.image(0, 0, '__DEFAULT').setOrigin(0).setVisible(false);
+    // 해안 물가·거품: 섬 그림 바로 위 (물가선이 모래 쪽 1칸까지 올라와서 땅보다 위에 둔다)
+    this.lapImg = this.add.image(-SHORE_LAP_PAD, -SHORE_LAP_PAD, '__DEFAULT').setOrigin(0).setVisible(false);
     this.forest = this.add.container(0, 0);
     this.volcano = this.add.sprite(0, 0, VOLCANO_REST, 0).setOrigin(0, 1);
-    this.quake.add([this.terrain, this.water, this.forest, this.volcano]);
+    this.quake.add([this.terrain, this.lapImg, this.water, this.forest, this.volcano]);
 
     this.decor = this.add.container(0, 0);
     this.creature = this.add.container(0, 0);
@@ -435,12 +463,48 @@ export class IslandScene extends Phaser.Scene {
     const y0 = Math.floor((art.height / 2 - reach) / CELL) * CELL;
     const x1 = Math.ceil((art.width / 2 + reach) / CELL) * CELL;
     const y1 = Math.ceil((art.height / 2 + reach) / CELL) * CELL;
+    // 같은 범위면 다시 깔지 않는다
+    const key = `${x0},${y0},${x1},${y1}`;
+    if (key === this.seaKey && this.sea.list.length) return;
+    this.seaKey = key;
+    // 예전엔 이 범위를 tileSprite 한 장으로 깔았는데, Phaser 가 범위 전체 크기 캔버스(폰에서 약 11500×11500px,
+    // 메모리 500MB 넘음)를 새로 만들어 첫 화면·섬 넓히기·화면 회전 때마다 0.25초 넘게 멈췄다.
+    // 이제 바다 타일을 한 번만 1024px 판으로 구워 두고, 그 판을 바둑판처럼 깐다 (폰에서 144장 정도).
+    const block = this.ensureSeaBlock();
     this.sea.removeAll(true);
-    this.sea.add(this.add.tileSprite(x0, y0, x1 - x0, y1 - y0, 'v3-sea-plain').setOrigin(0));
+    if (!block) return;
+    for (let y = y0; y < y1; y += SEA_BLOCK_PX) {
+      for (let x = x0; x < x1; x += SEA_BLOCK_PX) {
+        const w = Math.min(SEA_BLOCK_PX, x1 - x);
+        const h = Math.min(SEA_BLOCK_PX, y1 - y);
+        const img = this.add.image(x, y, block).setOrigin(0);
+        if (w < SEA_BLOCK_PX || h < SEA_BLOCK_PX) img.setCrop(0, 0, w, h);
+        this.sea.add(img);
+      }
+    }
+  }
+
+  /** 32px 바다 타일을 SEA_BLOCK_PX 크기 판 하나로 한 번만 구워 둔다 */
+  private ensureSeaBlock(): string | null {
+    const key = 'v3-sea-block';
+    if (this.textures.exists(key)) return key;
+    if (!this.textures.exists('v3-sea-plain')) return null;
+    const src = this.textures.get('v3-sea-plain').getSourceImage() as CanvasImageSource;
+    const tex = this.textures.createCanvas(key, SEA_BLOCK_PX, SEA_BLOCK_PX);
+    const ctx = tex?.getContext();
+    if (!tex || !ctx) return null;
+    ctx.imageSmoothingEnabled = false;
+    for (let y = 0; y < SEA_BLOCK_PX; y += CELL) {
+      for (let x = 0; x < SEA_BLOCK_PX; x += CELL) ctx.drawImage(src, x, y);
+    }
+    tex.refresh();
+    tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    return key;
   }
 
   private stepWater() {
     for (const b of this.rampBlocks) b.img.setFrame(this.seaClock.shown(b.lag));
+    this.drawLap();
   }
 
   // ------------------------------------------------------------------ 텍스처
@@ -678,6 +742,10 @@ export class IslandScene extends Phaser.Scene {
     } else if (msg.type === 'camera-reset') {
       this.cam = { z: 1, x: 0, y: 0 };
       this.applyCamera(true);
+    } else if (msg.type === 'pause') {
+      // 가려진 섬은 그리지 않는다. 걷기·봉그깅 같은 화면 뒤에서 섬이 계속 60fps 로 돌던 것을 멈춘다
+      if (msg.paused) this.game.loop.sleep();
+      else this.game.loop.wake();
     }
   }
 
@@ -788,8 +856,8 @@ export class IslandScene extends Phaser.Scene {
 
   private placeForest() {
     this.forest.removeAll(true);
-    // 탐험 중엔 ForestExplore 판이 숲을 그리므로 정적 숲은 숨긴다
-    this.forest.setVisible(this.stage === 3 && !this.state.explore);
+    // 탐험 애니 판이 실제로 떠 있을 때만 정적 숲을 숨긴다 (불러오는 중엔 숲을 그대로 보인다)
+    this.forest.setVisible(this.stage === 3 && !this.explore.visible);
     if (this.stage !== 3) return;
     if (!this.textures.exists('forest-bundle')) return;
     const f = FOREST_FRAME;
@@ -803,7 +871,44 @@ export class IslandScene extends Phaser.Scene {
     this.volcano.setPosition(slot.x, slot.y + VOLCANO_SLOT_H);
   }
 
+  /** 이 섬 단계의 해안 물가·거품 층을 준비한다 (단계마다 지도가 다르다) */
+  private buildLap() {
+    const mapKey = `shore-lap-map${this.stage}`;
+    const canvasKey = `shore-lap-canvas${this.stage}`;
+    if (this.lap && this.lapKey === canvasKey) return;
+    this.lapAtlas ??= readPixels(this, 'shore-lap-atlas');
+    const map = readPixels(this, mapKey);
+    if (!this.lapAtlas || !map) {
+      this.lapImg.setVisible(false);
+      return;
+    }
+    const lap = new ShoreLap(map, this.lapAtlas);
+    const tex = this.textures.exists(canvasKey)
+      ? (this.textures.get(canvasKey) as Phaser.Textures.CanvasTexture)
+      : this.textures.createCanvas(canvasKey, lap.width, lap.height);
+    if (!tex) {
+      this.lapImg.setVisible(false);
+      return;
+    }
+    const prevKey = this.lapKey;
+    this.lap = lap;
+    this.lapKey = canvasKey;
+    this.lapImg.setTexture(canvasKey).setPosition(-SHORE_LAP_PAD, -SHORE_LAP_PAD).setVisible(true);
+    // 지난 단계 캔버스는 버린다 (그래픽 메모리 1장만)
+    if (prevKey && prevKey !== canvasKey && this.textures.exists(prevKey)) this.textures.remove(prevKey);
+    this.drawLap();
+  }
+
+  private drawLap() {
+    if (!this.lap || !this.textures.exists(this.lapKey)) return;
+    const tex = this.textures.get(this.lapKey) as Phaser.Textures.CanvasTexture;
+    this.lap.draw(this.seaClock.frame);
+    tex.getContext().putImageData(this.lap.image, 0, 0);
+    tex.refresh();
+  }
+
   private buildShore() {
+    this.buildLap();
     this.tweens.killTweensOf(this.water.list);
     this.water.removeAll(true);
     this.rampBlocks = [];
@@ -1406,7 +1511,8 @@ export class IslandScene extends Phaser.Scene {
     w.setup = setup;
     w.plan = setup.plan;
 
-    const visible = !s.placing && !s.petOpen && !s.hideCreature && points.length > 0;
+    // 숲 탐험 애니(찾기·떠나기 포함)가 떠 있는 동안엔 섬 귤새를 숨긴다 (같은 고치가 두 번 보이지 않게)
+    const visible = !s.placing && !s.petOpen && !s.hideCreature && !this.explore.visible && points.length > 0;
     const wasVisible = this.creature.visible;
     this.creature.setVisible(visible);
     if (!visible) {
@@ -1474,82 +1580,90 @@ export class IslandScene extends Phaser.Scene {
     this.drawNotice(this.time.now);
   }
 
-  /** 픽셀 느낌표·반짝이 텍스처를 한 번만 만든다 */
+  /**
+   * 알이 처음 왔을 때 머리 위 말풍선 '!' 텍스처를 한 번만 만든다.
+   * 앱 UI 말풍선(WireBubble)과 같은 회갈색 얇은 테두리 · 크림 속. 단위는 알 그림 1px (together prototype/egg-notice 3번안).
+   */
   private buildNoticeMarks() {
-    // 잔디 위에서 잘 보이게: 먹색 테두리 + 귤/금색 속
-    if (!this.textures.exists('pixel-bang-v2')) {
+    if (!this.textures.exists('egg-notice-bubble')) {
       const g = this.make.graphics({ x: 0, y: 0 });
-      g.fillStyle(0x3d2e22, 1);
-      g.fillRect(1, 0, 6, 2);
-      g.fillRect(0, 2, 8, 11);
-      g.fillRect(1, 15, 6, 2);
-      g.fillRect(2, 19, 4, 4);
-      g.fillStyle(0xff9a1a, 1);
-      g.fillRect(2, 2, 4, 9);
-      g.fillRect(3, 20, 2, 2);
-      g.fillStyle(0xffe56a, 1);
-      g.fillRect(2, 2, 2, 4);
-      g.fillRect(3, 20, 1, 1);
-      g.generateTexture('pixel-bang-v2', 8, 23);
+      g.fillStyle(0x8e7958, 1); // 테두리
+      g.fillRect(1, 0, 9, 12);
+      g.fillRect(0, 1, 11, 10);
+      g.fillStyle(0xf4ead2, 1); // 속
+      g.fillRect(1, 1, 9, 10);
+      g.fillStyle(0xfbf5e6, 1); // 위 밝은 줄
+      g.fillRect(1, 1, 9, 1);
+      g.fillStyle(0xdccaa4, 1); // 아래 그늘 줄
+      g.fillRect(1, 10, 9, 1);
+      // 꼬리
+      g.fillStyle(0x8e7958, 1);
+      g.fillRect(3, 12, 4, 1);
+      g.fillRect(4, 13, 2, 1);
+      g.fillStyle(0xdccaa4, 1);
+      g.fillRect(4, 12, 2, 1);
+      g.generateTexture('egg-notice-bubble', 11, 14);
       g.destroy();
     }
-    if (!this.textures.exists('pixel-spark-v2')) {
+    if (!this.textures.exists('egg-notice-bang')) {
       const g = this.make.graphics({ x: 0, y: 0 });
-      g.fillStyle(0x3d2e22, 1);
-      g.fillRect(3, 0, 2, 10);
-      g.fillRect(0, 4, 10, 2);
-      g.fillStyle(0xffb400, 1);
-      g.fillRect(3, 1, 2, 8);
-      g.fillRect(1, 4, 8, 2);
-      g.fillStyle(0xfff6a0, 1);
-      g.fillRect(4, 2, 1, 5);
-      g.fillRect(2, 4, 5, 1);
+      g.fillStyle(0xe8742a, 1);
+      g.fillRect(0, 0, 2, 5);
+      g.fillRect(0, 6, 2, 2);
+      g.generateTexture('egg-notice-bang', 2, 8);
+      g.destroy();
+    }
+    // 반짝 십자 (작은 것 3×3, 큰 것 5×5) — prototype/egg-notice 4번안
+    for (const r of [1, 2]) {
+      const key = `egg-notice-spark-${r}`;
+      if (this.textures.exists(key)) continue;
+      const n = r * 2 + 1;
+      const g = this.make.graphics({ x: 0, y: 0 });
+      g.fillStyle(0xfff6c8, 1);
+      g.fillRect(r, 0, 1, n);
+      g.fillRect(0, r, n, 1);
       g.fillStyle(0xffffff, 1);
-      g.fillRect(4, 4, 2, 2);
-      g.generateTexture('pixel-spark-v2', 10, 10);
+      g.fillRect(r, r, 1, 1);
+      g.generateTexture(key, n, n);
       g.destroy();
     }
-    this.noticeBang = this.add.image(0, 0, 'pixel-bang-v2').setOrigin(0.5, 1);
-    this.noticeSparks = [
-      this.add.image(0, 0, 'pixel-spark-v2').setOrigin(0.5),
-      this.add.image(0, 0, 'pixel-spark-v2').setOrigin(0.5),
-      this.add.image(0, 0, 'pixel-spark-v2').setOrigin(0.5),
-    ];
-    // 세 반짝이 모두 같은 금색 톤
-    this.noticeSparks.forEach((spark) => spark.clearTint());
-    this.notice = this.add.container(0, 0, [this.noticeBang, ...this.noticeSparks]).setVisible(false);
+    this.noticeSparks = NOTICE_SPARKS.map(() => this.add.image(0, 0, 'egg-notice-spark-1').setOrigin(0, 0));
+    this.noticeBubble = this.add.image(0, 0, 'egg-notice-bubble').setOrigin(0, 0);
+    this.noticeBang = this.add.image(0, 0, 'egg-notice-bang').setOrigin(0, 0);
+    this.notice = this.add.container(0, 0, [...this.noticeSparks, this.noticeBubble, this.noticeBang]).setVisible(false);
   }
 
-  /** 알 위·옆에 느낌표가 통통 튀고 별이 반짝인다 */
+  /** 알 머리 위 말풍선이 위아래로 살짝 통통, '!' 는 가끔 한 칸 톡 */
   private drawNotice(now: number) {
     const show = Boolean(this.state.noticeEgg) && this.creature.visible;
     this.notice.setVisible(show);
     if (!show) {
       return;
     }
-    const unit = Math.max(1, this.state.factor);
     const size = this.walk.shown;
-    const bob = Math.sin(now / 220) * 3 * unit;
-    const pop = 1 + 0.1 * Math.sin(now / 180);
-    // 기준점을 알 몸통 중심에 두고, 느낌표는 위·반짝이는 좌우·아래에 붙인다
-    this.notice.setPosition(this.creature.x, this.creature.y - size * 0.12);
-    this.noticeBang.setPosition(0, -size * 0.62 + bob);
-    this.noticeBang.setScale(2.15 * unit * pop);
-    this.noticeBang.setAngle(Math.sin(now / 260) * 6);
+    const k = size / 32; // 알 그림 1px
+    const bob = Math.round(Math.sin(now / 300) * 1.2);
+    const pop = now % 1800 < 120 ? 1 : 0;
+    // 알 그림(32칸) 기준: 말풍선 왼쪽 = 가운데 - 5, 위 = 알 칸 위 - 12 (꼬리 끝이 알 머리 바로 위)
+    const left = this.snap(this.creature.x - 5 * k);
+    const top = this.snap(this.creature.y - size / 2 + (-12 + bob) * k);
+    this.notice.setPosition(0, 0);
+    this.noticeBubble.setPosition(left, top).setScale(k);
+    this.noticeBang.setPosition(left + 4 * k, this.snap(top + (2 - pop) * k)).setScale(k);
 
-    const sparkOffsets = [
-      { x: -size * 0.48, y: -size * 0.08, phase: 0 },
-      { x: size * 0.5, y: -size * 0.12, phase: 1.7 },
-      // 알과 겹치지 않게 발 더 아래쪽으로
-      { x: 0, y: size * 0.92, phase: 3.1 },
-    ];
+    // 반짝 십자: 알 주변 네 곳에서 번갈아 켜졌다 꺼짐 (돌지 않음). 켜지면 작게 → 크게 → 작게
+    const eggLeft = this.creature.x - size / 2;
+    const eggTop = this.creature.y - size / 2;
     this.noticeSparks.forEach((spark, index) => {
-      const offset = sparkOffsets[index]!;
-      const pulse = 0.55 + 0.45 * Math.max(0, Math.sin(now / 160 + offset.phase));
-      spark.setPosition(offset.x + Math.sin(now / 300 + offset.phase) * 1.5, offset.y + bob * 0.25);
-      spark.setScale(unit * (1.2 + pulse * 0.55));
-      spark.setAlpha(0.7 + pulse * 0.3);
-      spark.setAngle((now / 18 + index * 40) % 360);
+      const spot = NOTICE_SPARKS[index]!;
+      const t = ((now + index * 360) % 1800) / 1800;
+      if (t > 0.45) {
+        spark.setVisible(false);
+        return;
+      }
+      const r = t < 0.15 || t >= 0.3 ? 1 : 2;
+      spark.setTexture(`egg-notice-spark-${r}`).setVisible(true).setScale(k);
+      spark.setPosition(this.snap(eggLeft + (spot.x - r) * k), this.snap(eggTop + (spot.y - r) * k));
     });
   }
 
@@ -1576,6 +1690,8 @@ export class IslandScene extends Phaser.Scene {
       }
     }
     if (this.stage === 3) this.forest.setVisible(true);
+    // 떠나기까지 끝나면 섬 귤새를 다시 보인다
+    this.updateWalkers();
   }
 
   private ensureFeTexture() {
@@ -1591,21 +1707,32 @@ export class IslandScene extends Phaser.Scene {
     this.explore.removeAll(true);
     this.explore.add(this.add.image(0, 0, this.feTexKey).setOrigin(0));
     this.explore.setPosition(origin.x, origin.y).setScale(1).setVisible(true);
+    // 애니 판이 숲까지 그리므로 이때 정적 숲을 숨긴다
+    this.forest.setVisible(false);
+    this.updateWalkers();
   }
 
   private updateExplore() {
     const s = this.state;
-    const show = Boolean(s.explore) && !s.placing && !s.petOpen && this.stage === 3;
-    if (!show) {
-      // 탐험 종료·보상 대기: 보낸 고치 애니는 바로 걷어 정적 숲만 남긴다
+    const blocked = s.placing || s.petOpen || this.stage !== 3;
+    if (!s.explore || blocked) {
+      // 보상 창을 닫았다(탐험 끝): 찾기 장면 중이면 떠나기 장면을 한 번 보여 준 뒤 정적 숲으로 ('done' 에서 정리)
+      if (!s.explore && !blocked && this.fe && (this.fe.phase === 'find' || this.fe.phase === 'leave')) {
+        this.fe.leave();
+        return;
+      }
       if (this.fe || this.explore.visible) this.stopForestExplore();
+      // 애니를 불러오는 중에 탐험이 끝나도 숲이 사라진 채 남지 않게 한다
+      else if (this.stage === 3) this.forest.setVisible(true);
       return;
     }
     this.feWantStop = false;
-    this.forest.setVisible(false);
-    const level = s.explore?.level ?? 2;
-    const char = s.explore?.character ?? forestExploreCharacter(level);
-    if (this.fe && this.feChar === char) {
+    const found = Boolean(s.explore.found);
+    const level = s.explore.level ?? 2;
+    const char = s.explore.character ?? forestExploreCharacter(level);
+    if (this.fe && (this.feChar === char || found)) {
+      // 탐험 시간이 끝남 → 다음 넘겨주기(잠겨 안 보이는 순간)에서 찾기 장면으로 (물건 발견 · 폭죽 · 이고 기다리기)
+      if (found && (this.fe.phase === 'intro' || this.fe.phase === 'loop')) this.fe.finish();
       if (!this.explore.visible) this.layoutForestExploreView();
       return;
     }
@@ -1620,13 +1747,15 @@ export class IslandScene extends Phaser.Scene {
           return;
         }
         const want = this.state.explore.character ?? forestExploreCharacter(this.state.explore.level ?? 2);
-        if (want !== char) return;
+        if (want !== char && !this.state.explore.found) return;
         this.fe = fx;
         this.feChar = char;
         // 숲에 들어가는 intro가 끝나면 RN 타이머를 연다
         this.fe.onPhase = (phase) => {
           if (phase === 'loop') send({ type: 'explore-entered' });
         };
+        // 이미 찾은 뒤에 화면이 다시 열렸으면(새로고침 등) 시작 장면 없이 '물건을 이고 기다리는' 자세부터
+        if (this.state.explore.found) fx.holdFound();
         this.layoutForestExploreView();
       })
       .finally(() => {

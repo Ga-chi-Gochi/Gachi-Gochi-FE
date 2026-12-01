@@ -1,47 +1,84 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Platform, Pressable, View } from 'react-native';
+import { Animated, Platform, View } from 'react-native';
 
+import { AssetImageButton } from '@/components/gachi-ui/asset-image-button';
+import { GalmuriText } from '@/components/gachi-ui/galmuri-text';
 import { usePlayState } from '@/components/play-state';
-import { StoreCoinBadge } from '@/components/store-coin-badge';
-import { WalkText } from '@/components/walking/walk-text';
 import { ISLAND_HOME } from '@/constants/routes';
+import { uiButtons, uiWire } from '@/constants/ui-assets';
+import { galmuri } from '@/constants/gachi-ui';
 import { useResponsive } from '@/hooks/use-responsive';
-import { snapArt } from '@/lib/pixel-snap';
+import { useWireUnit } from '@/hooks/use-wire-unit';
+import { useCoinShake } from '@/lib/coin-shake';
+import { snapWireUnit } from '@/lib/pixel-snap';
 
-const BACK_ART_PIXELS = 32;
-const BADGE_SHARE = 0.7;
 const crispStyle = Platform.OS === 'web' ? ({ imageRendering: 'pixelated' } as const) : undefined;
 
-export function StoreHeader() {
-  const { scale } = useResponsive();
+/** 와이어프레임 위 줄: 뒤로 44 · 제목 · 귤 알약(88×28) */
+export function StoreHeader({ title = '상점', onBack }: { title?: string; onBack?: () => void }) {
+  const { scale, factor } = useResponsive();
   const { coins } = usePlayState();
-  const back = snapArt(scale(40), BACK_ART_PIXELS);
+  const u = useWireUnit();
+  // 알약 안 귤은 한 단계 작게 (도트 한 칸은 기기 픽셀 정수배 그대로)
+  const coinU = snapWireUnit(factor * 0.8);
+  // 귤이 모자라면 귤 칸이 흔들린다 (상점에서 shakeCoins())
+  const shakeX = useCoinShake();
 
   return (
-    <View
-      style={{
-        height: back + scale(16),
-        paddingHorizontal: scale(16),
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        zIndex: 10,
-      }}>
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, alignItems: 'center' }}>
-        <WalkText size={20} center>
-          상점
-        </WalkText>
+    <View style={{ height: scale(76), justifyContent: 'center', zIndex: 10 }}>
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: scale(24),
+          height: scale(28),
+          justifyContent: 'center',
+        }}>
+        <GalmuriText size={20} bold center style={{ fontFamily: galmuri.bold }}>
+          {title}
+        </GalmuriText>
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="섬으로 돌아가기"
-        hitSlop={4}
-        onPress={() => router.navigate(ISLAND_HOME)}
-        style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}>
-        <Image source={require('@/assets/ui/walking/walk-btn-back.png')} style={{ width: back, height: back, ...crispStyle }} contentFit="fill" />
-      </Pressable>
-      <StoreCoinBadge value={coins} height={Math.round(back * BADGE_SHARE)} />
+      <View style={{ position: 'absolute', left: scale(16), top: scale(16) }}>
+        <AssetImageButton
+          source={uiButtons.squareBack}
+          label="뒤로"
+          width={44}
+          height={44}
+          onPress={onBack ?? (() => router.navigate(ISLAND_HOME))}
+        />
+      </View>
+      <Animated.View
+        accessible
+        accessibilityLabel={`귤 ${coins}개`}
+        style={{
+          position: 'absolute',
+          right: scale(16),
+          top: scale(38) - 14 * u,
+          width: 88 * u,
+          height: 28 * u,
+          flexDirection: 'row',
+          alignItems: 'center',
+          transform: [{ translateX: shakeX }],
+        }}>
+        <Image
+          source={uiWire.hudPill}
+          style={{ position: 'absolute', width: 88 * u, height: 28 * u, ...crispStyle }}
+          contentFit="fill"
+        />
+        <Image
+          source={uiWire.coinS}
+          style={{ marginLeft: 11 * u, width: 18 * coinU, height: 20 * coinU, ...crispStyle }}
+          contentFit="fill"
+        />
+        <View style={{ flex: 1, paddingRight: scale(6) }}>
+          <GalmuriText size={12} center numberOfLines={1}>
+            {coins}
+          </GalmuriText>
+        </View>
+      </Animated.View>
     </View>
   );
 }

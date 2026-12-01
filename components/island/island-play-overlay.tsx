@@ -6,6 +6,8 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 
 import type { SpotlightHole } from '@/components/guide/guide-spotlight';
+import { GalmuriText } from '@/components/gachi-ui/galmuri-text';
+import { WireSoftButton } from '@/components/gachi-ui/wire-kit';
 import { GuideSpeech } from '@/components/guide/guide-controls';
 import type { IslandAsh, IslandCameraState } from '@/components/island/island-game';
 import { PetCreature } from '@/components/island/pet-creature';
@@ -14,22 +16,16 @@ import { PixelText } from '@/components/pixel/pixel-ui';
 import { usePlayState } from '@/components/play-state';
 import { useTutorial } from '@/components/tutorial/tutorial-provider';
 import { getShopItem } from '@/constants/content';
-import {
-  exploreForestFrameFromCamera,
-  islandWorldBoxToScreen,
-} from '@/components/island/explore-button-target';
+import { exploreForestFrameFromCamera, islandWorldBoxToScreen } from '@/components/island/explore-button-target';
 import { ISLAND_STAGE_ART, toIslandStage } from '@/constants/island-stages';
-import {
-  getIslandStage,
-  ISLAND_ZONES,
-  ISLAND_ZONE_SHARE,
-  type IslandZoneId,
-} from '@/constants/island-zones';
+import { getIslandStage, ISLAND_ZONES, ISLAND_ZONE_SHARE, type IslandZoneId } from '@/constants/island-zones';
 import { EXPLORE_TUTORIAL_EGG_ID } from '@/constants/gochi-eggs';
+import { galmuri } from '@/constants/gachi-ui';
 import { pixel } from '@/constants/pixel-theme';
 import { EXPLORE_ROUTE } from '@/constants/routes';
 import { useResponsive } from '@/hooks/use-responsive';
 import { saveExploreRewardIntroSeen } from '@/lib/explore-intro-state';
+import { playSound } from '@/lib/sound';
 
 type IslandPlayOverlayProps = {
   camera: IslandCameraState;
@@ -41,13 +37,7 @@ type IslandPlayOverlayProps = {
   onRewardBubbleHole?: (hole: SpotlightHole | null) => void;
 };
 
-export function IslandPlayOverlay({
-  camera,
-  ash,
-  petOpen,
-  onClosePet,
-  onRewardBubbleHole,
-}: IslandPlayOverlayProps) {
+export function IslandPlayOverlay({ camera, ash, petOpen, onClosePet, onRewardBubbleHole }: IslandPlayOverlayProps) {
   const { scale } = useResponsive();
   const windowSize = useWindowDimensions();
   // 게임이 알려 준 화면 크기를 쓴다 (섬 좌표의 기준이 같아야 배치 구역이 맞는다)
@@ -75,12 +65,7 @@ export function IslandPlayOverlay({
   /** 숲 진입 후 타이머가 돌 때만 바·초 표시 */
   const showExploreTimer = isExploring && !isExploreEntering;
   const exploreRemainRatio = Math.min(1, Math.max(0, 1 - exploreProgress));
-  const {
-    step: tutorialStep,
-    scope: tutorialScope,
-    goTo: goTutorial,
-    skip: skipTutorial,
-  } = useTutorial();
+  const { step: tutorialStep, scope: tutorialScope, goTo: goTutorial, skip: skipTutorial } = useTutorial();
   const [toastName, setToastName] = useState<string | null>(null);
   const [claiming, setClaiming] = useState(false);
   const rewardBubbleRef = useRef<ComponentRef<typeof View>>(null);
@@ -164,19 +149,10 @@ export function IslandPlayOverlay({
     }
     const frame = requestAnimationFrame(() => reportRewardBubbleHole());
     return () => cancelAnimationFrame(frame);
-  }, [
-    hasExploreReward,
-    onRewardBubbleHole,
-    westFrame.left,
-    westFrame.top,
-    westFrame.width,
-    westFrame.height,
-  ]);
+  }, [hasExploreReward, onRewardBubbleHole, westFrame.left, westFrame.top, westFrame.width, westFrame.height]);
 
   return (
-    <View
-      pointerEvents="box-none"
-      style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}>
+    <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}>
       {placing
         ? ISLAND_ZONES.map((zone) => {
             const frame = toScreen(zone.id);
@@ -271,25 +247,24 @@ export function IslandPlayOverlay({
               zIndex: 8,
             }}>
             <GuideSpeech compact>
-              <PixelText size={11} color={pixel.ink} center>
+              <GalmuriText size={12} center style={{ fontFamily: galmuri.bold }}>
                 찾아왔수다!
-              </PixelText>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="탐험 보상 받기"
+              </GalmuriText>
+              <WireSoftButton
+                label={claiming ? '받는 중…' : '받아 봅서'}
                 disabled={claiming}
                 onPress={() => {
                   if (claiming) {
                     return;
                   }
                   if (tutorialScope === 'explore' && tutorialStep === 'explore-reward') {
+                    // 첫 누름은 안내로 넘어가기만 (알 받기 결과 소리가 없으니 클릭 소리)
+                    playSound('ui-tap');
                     goTutorial('explore-reward-button');
                     return;
                   }
                   setClaiming(true);
-                  void claimExploreEgg(
-                    tutorialScope === 'explore' ? { eggId: EXPLORE_TUTORIAL_EGG_ID } : undefined,
-                  )
+                  void claimExploreEgg(tutorialScope === 'explore' ? { eggId: EXPLORE_TUTORIAL_EGG_ID } : undefined)
                     .then(() => {
                       if (
                         tutorialScope === 'explore' &&
@@ -301,21 +276,7 @@ export function IslandPlayOverlay({
                     })
                     .finally(() => setClaiming(false));
                 }}
-                style={{
-                  alignSelf: 'center',
-                  minHeight: scale(28),
-                  paddingHorizontal: scale(10),
-                  paddingVertical: scale(6),
-                  backgroundColor: claiming ? pixel.ash : pixel.tangerine,
-                  borderWidth: scale(2),
-                  borderColor: pixel.ink,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}>
-                <PixelText size={11} color={pixel.white} center>
-                  {claiming ? '받는 중…' : '받아 봅서'}
-                </PixelText>
-              </Pressable>
+              />
             </GuideSpeech>
           </View>
         ) : (
@@ -323,6 +284,7 @@ export function IslandPlayOverlay({
             accessibilityRole="button"
             accessibilityLabel="서쪽 숲 모험 보내기"
             onPress={() => {
+              playSound('ui-tap');
               if (tutorialScope === 'explore' && tutorialStep === 'explore-button') {
                 goTutorial('explore-course');
               }

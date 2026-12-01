@@ -1,5 +1,4 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 
 import { FigButton } from '@/components/fig-button';
@@ -7,8 +6,8 @@ import { FigScreen } from '@/components/fig-screen';
 import { TopBar } from '@/components/top-bar';
 import { art } from '@/constants/art';
 import { palette } from '@/constants/palette';
-import { ISLAND_HOME } from '@/constants/routes';
 import { useResponsive } from '@/hooks/use-responsive';
+import { goIslandHome } from '@/lib/go-island-home';
 
 export default function StepsScreen() {
   const { scale } = useResponsive();
@@ -47,7 +46,7 @@ export default function StepsScreen() {
         </View>
         <Text style={{ textAlign: 'center', fontSize: scale(36), fontWeight: '800', color: palette.tangerineDeep }}>+300p</Text>
         <View style={{ flexDirection: 'row', marginBottom: scale(8) }}>
-          <FigButton label="섬에 반영하기" onPress={() => router.replace(ISLAND_HOME)} />
+          <FigButton label="섬에 반영하기" onPress={() => goIslandHome()} />
         </View>
       </View>
     </FigScreen>

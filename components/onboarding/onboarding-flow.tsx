@@ -18,15 +18,17 @@ import { GuideSpotlight } from '@/components/guide/guide-spotlight';
 import { GalmuriText } from '@/components/gachi-ui/galmuri-text';
 import { GachiButton } from '@/components/gachi-ui/gachi-button';
 import { GachiTextField } from '@/components/gachi-ui/gachi-text-field';
-import { gachiUi } from '@/constants/gachi-ui';
+import { wireColor } from '@/components/gachi-ui/wire-kit';
+import { gachiUi, galmuri } from '@/constants/gachi-ui';
 import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useResponsive } from '@/hooks/use-responsive';
 import { markOnboardingSeen, saveCreatureName } from '@/lib/onboarding-state';
 
 const EGG = require('@/assets/pixel/gyulsae-egg.png');
-const WALK = require('@/assets/pixel/icon-walk.png') as ImageSource;
-const BONGGING = require('@/assets/pixel/icon-bongging.png') as ImageSource;
-const LOCAL_SHOP = require('@/assets/pixel/icon-local-shop.png') as ImageSource;
+// 홈 나침반에서 펼쳐지는 동그란 버튼과 같은 그림
+const WALK = require('@/assets/ui/buttons/btn-round-walk.png') as ImageSource;
+const BONGGING = require('@/assets/ui/buttons/btn-round-bond.png') as ImageSource;
+const LOCAL_SHOP = require('@/assets/ui/buttons/btn-round-shop.png') as ImageSource;
 const pixelImageStyle = Platform.OS === 'web' ? ({ imageRendering: 'pixelated' } as const) : undefined;
 
 const NAME_CHIPS = ['귤돌이', '하르방', '봉봉이'] as const;
@@ -46,7 +48,15 @@ type OnboardingFlowProps = {
   onDone: (name: string | null) => void;
   /** 첫 장 스토리(말풍선)일 때 섬 알 강조 이펙트를 켠다 */
   onEggNotice?: (active: boolean) => void;
+  /**
+   * 뒤의 섬 게임이 준비됐는지. 게임은 시작할 때 그림을 읽느라 잠깐씩 멈추는데,
+   * 첫 장면 말풍선이 그때 떠오르면 끊겨 보여서 준비된 뒤에 띄운다. 안 넘기면 바로 띄운다
+   */
+  islandReady?: boolean;
 };
+
+/** 섬 게임 준비 신호가 끝내 안 오면(게임 실패) 이만큼 기다린 뒤 그냥 띄운다 */
+const ISLAND_READY_TIMEOUT_MS = 2500;
 
 /** 장이 열릴 때 캐릭터가 톡 튀어나온다. 성장 연출(growth-reveal)과 같은 팝 */
 function usePop(active: boolean, reduceMotion: boolean) {
@@ -102,12 +112,15 @@ function Enter({
   active,
   delay = 0,
   distance = 14,
+  hideUntilActive = false,
   style,
   children,
 }: {
   active: boolean;
   delay?: number;
   distance?: number;
+  /** 처음 열리기 전엔 완전히 숨긴다 (첫 장면이 준비되기 전에 반쯤 비쳐 보이지 않게) */
+  hideUntilActive?: boolean;
   style?: ViewStyle;
   children: ReactNode;
 }) {
@@ -131,7 +144,7 @@ function Enter({
         style,
         {
           // 옆으로 밀어서 넘기는 중에도 내용이 보이도록 완전히 투명하게는 두지 않는다
-          opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [0.25, 1] }),
+          opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [hideUntilActive ? 0 : 0.25, 1] }),
           transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [scale(distance), 0] }) }],
         },
       ]}>
@@ -140,7 +153,7 @@ function Enter({
   );
 }
 
-export function OnboardingFlow({ initialName = '', onDone, onEggNotice }: OnboardingFlowProps) {
+export function OnboardingFlow({ initialName = '', onDone, onEggNotice, islandReady = true }: OnboardingFlowProps) {
   const { width, height, scale } = useResponsive();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
@@ -155,6 +168,13 @@ export function OnboardingFlow({ initialName = '', onDone, onEggNotice }: Onboar
   // 포커싱(어둡힘) 없이 섬을 그대로 보여 주므로 스토리도 어두운 글자
   const headerTone: GuideTone = TONES[index] ?? 'dark';
   const noticingEgg = index === 0 && eggPhase === 'story';
+  const [readyTimedOut, setReadyTimedOut] = useState(false);
+  useEffect(() => {
+    if (islandReady) return;
+    const timer = setTimeout(() => setReadyTimedOut(true), ISLAND_READY_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [islandReady]);
+  const stageReady = islandReady || readyTimedOut;
 
   useEffect(() => {
     onEggNotice?.(noticingEgg);
@@ -231,7 +251,7 @@ export function OnboardingFlow({ initialName = '', onDone, onEggNotice }: Onboar
       ) : null}
       <GuidePager index={index} width={width} height={height} onIndexChange={setIndex}>
         <EggStep
-          active={index === 0}
+          active={index === 0 && stageReady}
           phase={eggPhase}
           taps={taps}
           contentTop={contentTop}
@@ -259,12 +279,12 @@ export function OnboardingFlow({ initialName = '', onDone, onEggNotice }: Onboar
           active={index === LAST_PAGE}
           contentTop={contentTop}
           padBottom={padBottom}
-          title="이 알은 이렇게 키워요"
-          body="가치를 실천해 경험치를 모으면, 알에서 깨어나고 섬도 넓어져요."
+          title="알은 영 키울 수 있어마씸"
+          body="가치를 실천행 경험치를 모으민 알이 깨어나고 섬도 넓어지주게"
           rows={[
-            { icon: WALK, title: '걸으면 경험치를 모아요' },
-            { icon: BONGGING, title: '봉그깅하면 경험치를 모아요' },
-            { icon: LOCAL_SHOP, title: '상점에서 귤코인으로 돌봐요' },
+            { icon: WALK, title: '걸으민 경험치가 쌓이주게' },
+            { icon: BONGGING, title: '봉가도 경험치가 쌓이주게' },
+            { icon: LOCAL_SHOP, title: '상점에서 귤코인 사용행 꾸밀 수도 있주게' },
           ]}
           onNext={() => finish(name)}
         />
@@ -351,17 +371,17 @@ function EggStep({
             paddingHorizontal: scale(28),
             justifyContent: 'space-between',
           }}>
-          <Enter active={active} distance={18}>
+          <Enter active={active} distance={18} hideUntilActive>
             <GuideSpeech>
-              <GalmuriText size={11} bold center>
-                제주 바다에서 알이 왔어요.
+              <GalmuriText size={16} bold center style={{ fontFamily: galmuri.bold }}>
+                제주 바당에서 알이 왐수다!
               </GalmuriText>
-              <GalmuriText size={9} color={gachiUi.inkSoft} center>
-                파도에 떠밀려 이 섬에 도착한 신비한 알이에요.
+              <GalmuriText size={12} color={wireColor.sub} center>
+                파도에 떠밀려그넹 섬에 도착한 요망진 알이주게.
               </GalmuriText>
             </GuideSpeech>
           </Enter>
-          <Enter active={active} delay={160} distance={14} style={{ alignSelf: 'center' }}>
+          <Enter active={active} delay={160} distance={14} hideUntilActive style={{ alignSelf: 'center' }}>
             <GachiButton label="알 만나기" width="wide" onPress={onStoryNext} />
           </Enter>
         </GuideFrame>
@@ -373,8 +393,8 @@ function EggStep({
     <View style={{ flex: 1 }}>
       <GuideBackdrop />
       <GuideFrame style={{ flex: 1, paddingTop: contentTop, paddingBottom: padBottom, paddingHorizontal: scale(24) }}>
-        <GalmuriText size={14} bold center>
-          {'알에게\n인사해 볼까요'}
+        <GalmuriText size={20} bold center style={{ fontFamily: galmuri.bold }}>
+          {'알 한티\n인사해 봅서양'}
         </GalmuriText>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: scale(20) }}>
           <Pressable
@@ -389,10 +409,10 @@ function EggStep({
               </Animated.View>
             </GuideStage>
           </Pressable>
-          <GalmuriText size={9} color={gachiUi.inkSoft} center>
+          <GalmuriText size={12} color={wireColor.sub} center>
             {ready
               ? `알이 반가운가 봐요! (${TAP_GOAL}/${TAP_GOAL})`
-              : `알을 ${TAP_GOAL}번 톡톡 두드려 보세요 (${taps}/${TAP_GOAL})`}
+              : `알을 ${TAP_GOAL}번 톡톡 두드려봐마씸! (${taps}/${TAP_GOAL})`}
           </GalmuriText>
         </View>
         <View style={{ alignItems: 'center' }}>
@@ -431,8 +451,8 @@ function NameStep({
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
       <GuideBackdrop />
       <GuideFrame style={{ flex: 1, paddingTop: contentTop, paddingBottom: padBottom, paddingHorizontal: scale(24) }}>
-        <GalmuriText size={14} bold center>
-          {'이 알의 이름을\n지어 주세요'}
+        <GalmuriText size={20} bold center style={{ fontFamily: galmuri.bold }}>
+          {'알의 이름을\n지어줍서양!'}
         </GalmuriText>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: scale(20) }}>
           <GuideStage size={stage}>
@@ -442,26 +462,27 @@ function NameStep({
           </GuideStage>
           <View style={{ alignSelf: 'stretch', gap: scale(12) }}>
             <GachiTextField
+              framed
               accessibilityLabel="알 이름"
               value={name}
               onChangeText={onChangeName}
-              placeholder="이름을 지어주세요"
+              placeholder="이름을 지어줍서."
             />
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: scale(8) }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: scale(8) }}>
               {NAME_CHIPS.map((chip) => (
                 <GuideChip key={chip} label={chip} selected={name === chip} onPress={() => onChangeName(chip)} />
               ))}
               <GuideChip label="랜덤" selected={false} onPress={onRandom} />
             </View>
             {empty ? (
-              <GalmuriText size={9} color={gachiUi.inkSoft} center>
-                이름을 정하면 다음으로 갈 수 있어요
+              <GalmuriText size={12} color={wireColor.sub} center>
+                이름 정하민 다음으로 넘어가 보쿠다.
               </GalmuriText>
             ) : null}
           </View>
         </View>
         <View style={{ alignItems: 'center' }}>
-          <GachiButton label="이 이름으로 할게요" width="wide" disabled={empty} onPress={onNext} />
+          <GachiButton label="이 이름으로 허쿠다" width="wide" disabled={empty} onPress={onNext} />
         </View>
       </GuideFrame>
     </KeyboardAvoidingView>
@@ -498,19 +519,19 @@ function GrowStep({
         }}>
         <Enter active={active} distance={18}>
           <GuideSpeech compact>
-            <GalmuriText size={11} bold center>
+            <GalmuriText size={16} bold center style={{ fontFamily: galmuri.bold }}>
               {title}
             </GalmuriText>
-            <GalmuriText size={9} color={gachiUi.inkSoft} center>
+            <GalmuriText size={12} color={wireColor.sub} center style={{ lineHeight: scale(18) }}>
               {body}
             </GalmuriText>
             <View style={{ gap: scale(8) }}>
               {rows.map((row, order) => (
                 <Enter key={row.title} active={active} delay={140 + order * 70} distance={10}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale(12) }}>
-                    <Image source={row.icon} contentFit="contain" style={{ width: scale(36), height: scale(36), ...pixelImageStyle }} />
+                    <Image source={row.icon} contentFit="contain" style={{ width: scale(44), height: scale(44), ...pixelImageStyle }} />
                     <View style={{ flex: 1 }}>
-                      <GalmuriText size={9}>{row.title}</GalmuriText>
+                      <GalmuriText size={13}>{row.title}</GalmuriText>
                     </View>
                   </View>
                 </Enter>

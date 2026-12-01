@@ -1,13 +1,12 @@
-import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { View } from 'react-native';
 
 import { PixelSprite } from '@/components/pixel/pixel-sprite';
 import { PixelButton, PixelPanel, PixelScreen, PixelText } from '@/components/pixel/pixel-ui';
 import { usePlayState } from '@/components/play-state';
-import { ISLAND_HOME } from '@/constants/routes';
 import { pixel } from '@/constants/pixel-theme';
 import { useResponsive } from '@/hooks/use-responsive';
+import { goIslandHome } from '@/lib/go-island-home';
 
 export default function CompleteScreen() {
   const { scale } = useResponsive();
@@ -57,7 +56,7 @@ export default function CompleteScreen() {
           </PixelText>
         </PixelPanel>
 
-        <PixelButton label="섬으로 돌아가기" onPress={() => router.replace(ISLAND_HOME)} />
+        <PixelButton label="섬으로 돌아가기" onPress={() => goIslandHome()} />
       </View>
     </PixelScreen>
   );

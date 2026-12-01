@@ -9,11 +9,11 @@
 
 | 이름 | 직무 | GitHub 계정 | 담당 기능 |
 |------|------|-------------|-----------|
-| 윤효린 | 기획/디자인 및 팀장 | - | UI디자인 및 캐릭터디자인 |
-| 박연보 | 기획/디자인 | - | UI디자인 및 캐릭터디자인 |
-| 정현우 | 프론트엔드 | - | 추후 예정 |
-| 홍지수 | 프론트엔드 | - | 추후 예정 |
-| 이승현 | 백엔드 | - | 추후 예정 |
+| 윤효린 | 기획/디자인 및 팀장 | [@YoonHyorin](https://github.com/YoonHyorin) | 추후 추가 예정 |
+| 박연보 | 기획/디자인 | [@YeonboPark](https://github.com/YeonboPark) | 추후 추가 예정 |
+| 정현우 | 프론트엔드 | [@xlouisjungx](https://github.com/xlouisjungx) | 섬 구현 및 확장, 봉그깅, 탐험, 튜토리얼 |
+| 홍지수 | 프론트엔드 | [@20elli20-beep](https://github.com/20elli20-beep) | 섬 구현 및 확장, 상점, 도감 |
+| 이승현 | 백엔드 | [@seunghyeon-L](https://github.com/seunghyeon-L) | 게임 애니메이션·최적화, 사운드 제작, 봉그깅 인증 로직·서버 연결 |
 
 ---
 

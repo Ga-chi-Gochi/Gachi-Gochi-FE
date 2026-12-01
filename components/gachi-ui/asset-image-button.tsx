@@ -2,6 +2,7 @@ import { Image, type ImageSource } from 'expo-image';
 import { Platform, Pressable, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useResponsive } from '@/hooks/use-responsive';
+import { playButtonSound } from '@/lib/sound';
 
 const pixelImageStyle = Platform.OS === 'web' ? ({ imageRendering: 'pixelated' } as const) : undefined;
 
@@ -34,7 +35,10 @@ export function AssetImageButton({
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
       disabled={disabled}
-      onPress={onPress}
+      onPress={() => {
+        playButtonSound(label);
+        onPress();
+      }}
       hitSlop={4}
       style={({ pressed }) => [{ opacity: pressed || disabled ? 0.75 : 1 }, style]}>
       <Image

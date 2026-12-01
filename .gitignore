@@ -74,3 +74,5 @@ game/dist/
 # local island reference (do not push)
 gachi-island/
 .vercel
+# 소리 고르기 시험용 후보 (together/prototype/button-sounds 에서 복사, 커밋 안 함)
+public/sound-lab/

@@ -13,7 +13,7 @@ import type { StorePreviewTab } from '@/constants/store-items';
 import { uiWire } from '@/constants/ui-assets';
 import { WEAR_ART_PIXELS } from '@/constants/wear-art';
 import { useResponsive } from '@/hooks/use-responsive';
-import { snapArt, snapWireUnit } from '@/lib/pixel-snap';
+import { snapArt } from '@/lib/pixel-snap';
 
 const COLLECTION_ROUTE = '/collection?from=store' as Href;
 const crispStyle = Platform.OS === 'web' ? ({ imageRendering: 'pixelated' } as const) : undefined;
@@ -99,7 +99,7 @@ export function StorePreview({
   const { width, factor, scale } = useResponsive();
   const notice = usePixelNotice();
   const placement = useIslandPlacement(layout, placingItemId);
-  const u = snapWireUnit(Math.min(factor, (width - 32) / BOARD.width));
+  const u = Math.min(factor, (width - 32) / BOARD.width);
   const boardW = BOARD.width * u;
   const boardH = BOARD.height * u;
   const inner = BOARD.inner * u;

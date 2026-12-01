@@ -7,6 +7,7 @@ import { galmuri } from '@/constants/gachi-ui';
 import { uiWire } from '@/constants/ui-assets';
 import { wireSlices } from '@/constants/wire-slices';
 import { useWireUnit } from '@/hooks/use-wire-unit';
+import { playButtonSound } from '@/lib/sound';
 
 /** 와이어프레임 키트 색 (popup-panel·버튼 그림에서 뽑음) */
 export const wireColor = {
@@ -25,7 +26,8 @@ export function WireBox({ children, style }: { children: ReactNode; style?: Styl
   const [size, setSize] = useState({ width: 0, height: 0 });
   return (
     <View
-      style={style}
+      // 판 크기를 재기 전 첫 화면엔 글자만 먼저 보였다가 판이 뒤늦게 그려져 깜빡였다 → 잴 때까지 숨김
+      style={[style, size.width > 0 ? null : { opacity: 0 }]}
       onLayout={(event) => {
         const { width, height } = event.nativeEvent.layout;
         setSize((current) => (current.width === width && current.height === height ? current : { width, height }));
@@ -96,6 +98,55 @@ export function WirePixelBox({
   );
 }
 
+/**
+ * 키트 상품 카드(card-product 112×132)와 같은 모양을 어떤 크기로든 그린다.
+ * 위 = 그림 칸(연한 테두리 + 밝은 크림), 아래 = 이름 칸. selected 면 키트 선택 카드처럼 주황 외곽선.
+ */
+export function KitCard({
+  width,
+  height,
+  selected = false,
+  picture,
+  name,
+}: {
+  width: number;
+  height: number;
+  selected?: boolean;
+  picture: ReactNode;
+  name: ReactNode;
+}) {
+  const u = useWireUnit();
+  const d = 2 * u;
+  // 그림 비율: 카드 그림에서 그림 칸은 위 8~100px, 이름 칸은 104~122px (132 높이 기준)
+  const k = height / 132;
+  return (
+    <WirePixelBox
+      outline={selected ? kitColor.selected : kitColor.outline}
+      highlight={kitColor.light}
+      innerShade={kitColor.line}
+      base={kitColor.base}
+      style={{ width, height }}>
+      <View
+        style={{
+          position: 'absolute',
+          left: d * 4,
+          right: d * 4,
+          top: d * 4,
+          height: 92 * k - d * 4,
+          borderWidth: d,
+          borderColor: kitColor.line,
+          backgroundColor: kitColor.light,
+          alignItems: 'center',
+          justifyContent: 'center',
+          overflow: 'hidden',
+        }}>
+        {picture}
+      </View>
+      <View style={{ position: 'absolute', left: d * 2, right: d * 2, top: 100 * k, height: 22 * k, justifyContent: 'center' }}>{name}</View>
+    </WirePixelBox>
+  );
+}
+
 /** 말풍선 색 — 홈 HUD(경험치 바)와 같은 회갈색 테두리·베이지 계열이라 섬 위에서 튀지 않는다 */
 export const bubbleColor = {
   outline: '#8E7958',
@@ -144,7 +195,10 @@ export function WireSoftButton({ label, disabled = false, onPress }: { label: st
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
       disabled={disabled}
-      onPress={onPress}
+      onPress={() => {
+        playButtonSound(label);
+        onPress?.();
+      }}
       style={({ pressed }) => ({
         alignSelf: 'center',
         minWidth: 72 * u,
@@ -185,6 +239,7 @@ export function WireButton({
   disabled = false,
   onPress,
   style,
+  text,
 }: {
   label: string;
   tone?: 'green' | 'beige';
@@ -192,6 +247,8 @@ export function WireButton({
   disabled?: boolean;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
+  /** 와이어프레임에서 글자 크기·글꼴을 따로 정한 버튼 (예: 걷기 보상 '확인했수다' = Galmuri9 20) */
+  text?: { size: number; family: string };
 }) {
   const u = useWireUnit();
   const [width, setWidth] = useState(0);
@@ -209,7 +266,11 @@ export function WireButton({
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
       disabled={disabled}
-      onPress={onPress}
+      onPress={() => {
+        // 색(베이지)이 아니라 글자로 정한다: 이름 고르기 칩처럼 베이지여도 고르는 버튼은 클릭 소리
+        playButtonSound(label);
+        onPress?.();
+      }}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       style={({ pressed }) => [
         {
@@ -218,7 +279,8 @@ export function WireButton({
           height,
           paddingHorizontal: 14 * u,
           justifyContent: 'center',
-          opacity: disabled ? 0.5 : pressed ? 0.8 : 1,
+          // 버튼 크기를 재기 전엔 숨김 (글자만 먼저 보였다가 버튼 판이 뒤늦게 그려지는 깜빡임 방지)
+          opacity: width > 0 ? (disabled ? 0.5 : pressed ? 0.8 : 1) : 0,
           transform: [{ translateY: pressed && !disabled ? u * 2 : 0 }],
         },
         style,
@@ -236,7 +298,7 @@ export function WireButton({
         />
       ) : null}
       <View style={{ paddingBottom: 3 * u }}>
-        <GalmuriText size={spec.text} center color={color} style={{ fontFamily: galmuri.bold }}>
+        <GalmuriText size={text?.size ?? spec.text} center color={color} style={{ fontFamily: text?.family ?? galmuri.bold }}>
           {label}
         </GalmuriText>
       </View>

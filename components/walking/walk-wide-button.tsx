@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { walkColor } from '@/components/walking/walk-assets';
 import { WalkText } from '@/components/walking/walk-text';
 import { useResponsive } from '@/hooks/use-responsive';
+import { playButtonSound } from '@/lib/sound';
 
 const TONES = {
   green: { fill: walkColor.green, shade: walkColor.greenShadow, text: walkColor.white },
@@ -21,7 +22,15 @@ type WalkButtonProps = {
   textSize?: number;
 };
 
-export function WalkButton({ label, onPress, disabled = false, tone = 'green', width, height = 47, textSize = 16 }: WalkButtonProps) {
+export function WalkButton({
+  label,
+  onPress,
+  disabled = false,
+  tone = 'green',
+  width,
+  height = 47,
+  textSize = 16,
+}: WalkButtonProps) {
   const { scale } = useResponsive();
   const colors = TONES[disabled ? 'gray' : tone];
   const border = scale(2);
@@ -33,8 +42,15 @@ export function WalkButton({ label, onPress, disabled = false, tone = 'green', w
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
       disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => ({ width, alignSelf: width ? 'center' : 'stretch', transform: [{ translateY: pressed ? shade / 2 : 0 }] })}>
+      onPress={() => {
+        playButtonSound(label);
+        onPress?.();
+      }}
+      style={({ pressed }) => ({
+        width,
+        alignSelf: width ? 'center' : 'stretch',
+        transform: [{ translateY: pressed ? shade / 2 : 0 }],
+      })}>
       {({ pressed }) => (
         <View
           style={{
@@ -45,7 +61,16 @@ export function WalkButton({ label, onPress, disabled = false, tone = 'green', w
             alignItems: 'center',
             justifyContent: 'center',
           }}>
-          <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: pressed ? shade / 2 : shade, backgroundColor: colors.shade }} />
+          <View
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: pressed ? shade / 2 : shade,
+              backgroundColor: colors.shade,
+            }}
+          />
           <WalkText size={textSize} center color={colors.text}>
             {label}
           </WalkText>

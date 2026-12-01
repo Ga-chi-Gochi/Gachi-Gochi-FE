@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Platform, View } from 'react-native';
+import { Animated, Platform, View } from 'react-native';
 
 import { AssetImageButton } from '@/components/gachi-ui/asset-image-button';
 import { GalmuriText } from '@/components/gachi-ui/galmuri-text';
@@ -10,6 +10,7 @@ import { uiButtons, uiWire } from '@/constants/ui-assets';
 import { galmuri } from '@/constants/gachi-ui';
 import { useResponsive } from '@/hooks/use-responsive';
 import { useWireUnit } from '@/hooks/use-wire-unit';
+import { useCoinShake } from '@/lib/coin-shake';
 import { snapWireUnit } from '@/lib/pixel-snap';
 
 const crispStyle = Platform.OS === 'web' ? ({ imageRendering: 'pixelated' } as const) : undefined;
@@ -21,10 +22,21 @@ export function StoreHeader({ title = '상점', onBack }: { title?: string; onBa
   const u = useWireUnit();
   // 알약 안 귤은 한 단계 작게 (도트 한 칸은 기기 픽셀 정수배 그대로)
   const coinU = snapWireUnit(factor * 0.8);
+  // 귤이 모자라면 귤 칸이 흔들린다 (상점에서 shakeCoins())
+  const shakeX = useCoinShake();
 
   return (
     <View style={{ height: scale(76), justifyContent: 'center', zIndex: 10 }}>
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: scale(24), height: scale(28), justifyContent: 'center' }}>
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: scale(24),
+          height: scale(28),
+          justifyContent: 'center',
+        }}>
         <GalmuriText size={20} bold center style={{ fontFamily: galmuri.bold }}>
           {title}
         </GalmuriText>
@@ -38,18 +50,35 @@ export function StoreHeader({ title = '상점', onBack }: { title?: string; onBa
           onPress={onBack ?? (() => router.navigate(ISLAND_HOME))}
         />
       </View>
-      <View
+      <Animated.View
         accessible
         accessibilityLabel={`귤 ${coins}개`}
-        style={{ position: 'absolute', right: scale(16), top: scale(38) - 14 * u, width: 88 * u, height: 28 * u, flexDirection: 'row', alignItems: 'center' }}>
-        <Image source={uiWire.hudPill} style={{ position: 'absolute', width: 88 * u, height: 28 * u, ...crispStyle }} contentFit="fill" />
-        <Image source={uiWire.coinS} style={{ marginLeft: 11 * u, width: 18 * coinU, height: 20 * coinU, ...crispStyle }} contentFit="fill" />
+        style={{
+          position: 'absolute',
+          right: scale(16),
+          top: scale(38) - 14 * u,
+          width: 88 * u,
+          height: 28 * u,
+          flexDirection: 'row',
+          alignItems: 'center',
+          transform: [{ translateX: shakeX }],
+        }}>
+        <Image
+          source={uiWire.hudPill}
+          style={{ position: 'absolute', width: 88 * u, height: 28 * u, ...crispStyle }}
+          contentFit="fill"
+        />
+        <Image
+          source={uiWire.coinS}
+          style={{ marginLeft: 11 * u, width: 18 * coinU, height: 20 * coinU, ...crispStyle }}
+          contentFit="fill"
+        />
         <View style={{ flex: 1, paddingRight: scale(6) }}>
           <GalmuriText size={12} center numberOfLines={1}>
             {coins}
           </GalmuriText>
         </View>
-      </View>
+      </Animated.View>
     </View>
   );
 }

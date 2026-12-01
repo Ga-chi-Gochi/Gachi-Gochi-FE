@@ -8,7 +8,7 @@ import { WalkText } from '@/components/walking/walk-text';
 import { COLLECTION_SORT_OPTIONS, COLLECTION_TEXT, type CollectionSort } from '@/constants/collection';
 import { galmuri } from '@/constants/gachi-ui';
 import { useResponsive } from '@/hooks/use-responsive';
-
+import { playSound } from '@/lib/sound';
 
 export function CollectionToolbar({
   query,
@@ -31,7 +31,13 @@ export function CollectionToolbar({
       <WirePixelBox
         fill={kitColor.light}
         highlight={kitColor.line}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: scale(6), minHeight: scale(42), paddingHorizontal: scale(12) }}>
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: scale(6),
+          minHeight: scale(42),
+          paddingHorizontal: scale(12),
+        }}>
         <MaterialIcons name="search" size={scale(18)} color={walkColor.ink} />
         <TextInput
           value={query}
@@ -39,10 +45,22 @@ export function CollectionToolbar({
           placeholder={COLLECTION_TEXT.searchPlaceholder}
           placeholderTextColor={walkColor.grayText}
           returnKeyType="search"
-          style={{ flex: 1, position: 'relative', zIndex: 1, color: walkColor.ink, fontSize: scale(13), fontFamily: galmuri.regular, paddingVertical: scale(8) }}
+          style={{
+            flex: 1,
+            position: 'relative',
+            zIndex: 1,
+            color: walkColor.ink,
+            fontSize: scale(13),
+            fontFamily: galmuri.regular,
+            paddingVertical: scale(8),
+          }}
         />
         {query ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="검색어 지우기" onPress={() => onChangeQuery('')} hitSlop={8}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="검색어 지우기"
+            onPress={() => onChangeQuery('')}
+            hitSlop={8}>
             <MaterialIcons name="close" size={scale(18)} color={walkColor.ink} />
           </Pressable>
         ) : null}
@@ -74,6 +92,7 @@ export function CollectionToolbar({
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
                   onPress={() => {
+                    playSound('ui-tap');
                     onChangeSort(option.value);
                     setOpen(false);
                   }}

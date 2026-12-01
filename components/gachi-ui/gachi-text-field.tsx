@@ -1,12 +1,9 @@
-import { Image } from 'expo-image';
-import { Platform, TextInput, View, type TextInputProps } from 'react-native';
+import { TextInput, type TextInputProps } from 'react-native';
 
+import { kitColor, WirePixelBox } from '@/components/gachi-ui/wire-kit';
 import { gachiUi } from '@/constants/gachi-ui';
-import { uiWire } from '@/constants/ui-assets';
 import { useResponsive } from '@/hooks/use-responsive';
-import { useWireUnit } from '@/hooks/use-wire-unit';
 
-const pixelImageStyle = Platform.OS === 'web' ? ({ imageRendering: 'pixelated' } as const) : undefined;
 
 type GachiTextFieldProps = Pick<
   TextInputProps,
@@ -40,16 +37,13 @@ export function GachiTextField({
   accessibilityLabel,
   framed = false,
 }: GachiTextFieldProps) {
-  const { scale } = useResponsive();
-  const u = useWireUnit();
+  const { scale, width: screenWidth } = useResponsive();
   if (framed) {
     return (
-      <View style={{ width: 280 * u, height: 36 * u, alignSelf: 'center' }}>
-        <Image
-          source={uiWire.inputField}
-          style={{ position: 'absolute', width: '100%', height: '100%', ...pixelImageStyle }}
-          contentFit="fill"
-        />
+      <WirePixelBox
+        fill={kitColor.light}
+        highlight={kitColor.line}
+        style={{ width: Math.min(scale(280), screenWidth - scale(48)), height: scale(38), alignSelf: 'center' }}>
         <TextInput
           accessibilityLabel={accessibilityLabel ?? placeholder}
           value={value}
@@ -73,7 +67,7 @@ export function GachiTextField({
             fontSize: scale(12),
           }}
         />
-      </View>
+      </WirePixelBox>
     );
   }
   return (

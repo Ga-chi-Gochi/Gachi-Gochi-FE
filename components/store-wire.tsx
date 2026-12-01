@@ -8,6 +8,7 @@ import { uiWire } from '@/constants/ui-assets';
 import { wireSlices } from '@/constants/wire-slices';
 import { useResponsive } from '@/hooks/use-responsive';
 import { useWireUnit } from '@/hooks/use-wire-unit';
+import { playButtonSound } from '@/lib/sound';
 
 /** 와이어프레임 상점 색 */
 export const storeWire = {
@@ -86,7 +87,10 @@ export function StoreWireButton({
       accessibilityLabel={coin != null ? `${label} 귤 ${coin}개` : label}
       accessibilityState={{ disabled }}
       disabled={disabled}
-      onPress={onPress}
+      onPress={() => {
+        playButtonSound(label);
+        onPress?.();
+      }}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       style={({ pressed }) => ({ alignSelf: 'stretch', height, opacity: disabled ? 0.55 : pressed ? 0.8 : 1 })}>
       {width > 0 ? (

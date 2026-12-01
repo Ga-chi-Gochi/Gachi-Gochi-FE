@@ -8,6 +8,7 @@ import { WalkText } from '@/components/walking/walk-text';
 import { COLLECTION_TEXT, formatCollectionNo, type CollectionEntry } from '@/constants/collection';
 import { useResponsive } from '@/hooks/use-responsive';
 import { useWireUnit } from '@/hooks/use-wire-unit';
+import { playSound } from '@/lib/sound';
 
 /** 도감 카드 — 상점 상품 카드(키트 card-product)와 같은 모양. 지금 캐릭터는 키트 선택 카드처럼 주황 외곽선 */
 export function CollectionCard({
@@ -33,7 +34,10 @@ export function CollectionCard({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${formatCollectionNo(entry.no)} ${discovered ? entry.name : COLLECTION_TEXT.notMet}${current ? `, ${COLLECTION_TEXT.current}` : ''}`}
-      onPress={() => onPress(entry)}
+      onPress={() => {
+        playSound('ui-tap');
+        onPress(entry);
+      }}
       style={({ pressed }) => ({ width, opacity: pressed ? 0.85 : 1 })}>
       <WirePixelBox
         outline={current ? kitColor.selected : kitColor.outline}

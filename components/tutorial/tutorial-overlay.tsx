@@ -122,12 +122,12 @@ export function TutorialOverlay({
                 {confirming ? (
                   <>
                     <GalmuriText size={16} bold center style={{ fontFamily: galmuri.bold }}>
-                      정말 건너뛸까요?
+                      경 가버릴거우까?
                     </GalmuriText>
                     <GalmuriText size={12} center color={wireColor.sub} style={{ lineHeight: scale(18) }}>
                       {lightSkip
                         ? '언제든 메뉴에서 다시 볼 수 있어요.'
-                        : `끝까지 보면 귤 ${TUTORIAL_REWARD_COINS}개를 받아요. 건너뛰어도 메뉴에서 다시 볼 수 있어요.`}
+                        : `끝까지 보민 귤 ${TUTORIAL_REWARD_COINS}개 줘마씀. 넘어가도 메뉴서 또다시 볼 수는 있수다.`}
                     </GalmuriText>
                     <GuideChoices large={false} left="건너뛰기" right="계속 보기" onLeft={onSkip} onRight={() => setConfirming(false)} />
                   </>

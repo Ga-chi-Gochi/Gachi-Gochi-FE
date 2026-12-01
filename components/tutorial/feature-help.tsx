@@ -121,7 +121,7 @@ export function FeatureHelpOverlay({
               </View>
             ))}
           </View>
-          <WireButton label="알겠어요" size="stretch" onPress={onClose} />
+          <WireButton label="알겐마씨" size="stretch" onPress={onClose} />
         </WireBox>
       </View>
     </View>

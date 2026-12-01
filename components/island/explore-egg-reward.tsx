@@ -90,7 +90,7 @@ export function ExploreEggReward({ eggId, eggCount, isNewType, onDone }: Explore
         </View>
 
         <PixelText size={20} center>
-          {egg?.name ?? '고치 알'}을 얻었어요!
+          {egg?.name ?? '고치 알'}을 얻었수다!
         </PixelText>
         <PixelText size={13} color={pixel.muted} center>
           {egg?.detail ?? '숲에서 데려온 알이에요.'}
@@ -102,7 +102,7 @@ export function ExploreEggReward({ eggId, eggCount, isNewType, onDone }: Explore
           보유 알 {eggCount}개
         </PixelText>
         <View style={{ alignSelf: 'stretch', marginTop: scale(4) }}>
-          <PixelButton label="받기 완료" tone="green" onPress={onDone} />
+          <PixelButton label="받게" tone="green" onPress={onDone} />
         </View>
       </PixelPanel>
     </View>

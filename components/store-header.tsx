@@ -33,11 +33,12 @@ export function StoreHeader({ title = '상점', onBack }: { title?: string; onBa
           position: 'absolute',
           left: 0,
           right: 0,
-          top: scale(24),
-          height: scale(28),
+          top: scale(22),
+          height: scale(32),
           justifyContent: 'center',
         }}>
-        <GalmuriText size={20} bold center style={{ fontFamily: galmuri.bold }}>
+        {/* 와이어프레임 D16~D20 '상점' = 24 굵게 */}
+        <GalmuriText size={24} bold center style={{ fontFamily: galmuri.bold }}>
           {title}
         </GalmuriText>
       </View>

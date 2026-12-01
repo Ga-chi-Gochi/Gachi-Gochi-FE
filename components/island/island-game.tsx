@@ -22,7 +22,7 @@ import { playSound, setMusicLevel } from '@/lib/sound';
 const GAME_HTML = require('@/assets/game/island.html');
 
 /** game:build 후 웹뷰가 옛 HTML 을 붙들지 않게 올린다 */
-const ISLAND_GAME_BUILD = 'egg-bubble-spark-1';
+const ISLAND_GAME_BUILD = 'shore-lap-1';
 
 /** 바다 기본 색. 게임이 뜨기 전에도 같은 색이 보이게 한다. */
 export const ISLAND_SEA = '#2ca6a4';

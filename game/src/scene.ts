@@ -59,6 +59,7 @@ import {
 import { MOTION_RULES, MOTION_SEQ, type MotionStageId } from './motion';
 import { Player } from './player';
 import { SeaClock, waveLag } from './seaClock';
+import { readPixels, SHORE_LAP_PAD, ShoreLap } from './shoreLap';
 import { crossesVolcano, keepOnLand, settleOnLand, shiftEngine, walkSetup, type WalkSetup } from './walker';
 
 import eggUrl from '../assets/island-v3/gyulsae-egg.png';
@@ -69,11 +70,17 @@ import stage1Url from '../assets/island-v3/stage1.png';
 import stage2Url from '../assets/island-v3/stage2.png';
 import stage3Url from '../assets/island-v3/stage3.png';
 import seaShoreSoftUrl from '../assets/tiles-v2/sea-shore-soft.png';
+import lapAtlasUrl from '../assets/shore/lap-atlas.png';
+import lapMap1Url from '../assets/shore/stage1-lap-map.png';
+import lapMap2Url from '../assets/shore/stage2-lap-map.png';
+import lapMap3Url from '../assets/shore/stage3-lap-map.png';
 
 /** 지수 님 모션 시트 (assets/motion/sheets 를 1/8 로 줄인 32px 칸). 키 = 파일 이름 */
 const motionUrls = import.meta.glob('../assets/motion/*.png', { eager: true, import: 'default' }) as Record<string, string>;
 
 const stageUrls: Record<IslandStageId, string> = { 1: stage1Url, 2: stage2Url, 3: stage3Url };
+/** 해안 '잔잔한 물가 + 흰 거품 조금' 지도 (shoreLap.ts) */
+const lapMapUrls: Record<IslandStageId, string> = { 1: lapMap1Url, 2: lapMap2Url, 3: lapMap3Url };
 
 const shopUrls = import.meta.glob('../assets/shop/*.png', { eager: true, import: 'default' }) as Record<string, string>;
 const wearUrls = import.meta.glob('../assets/wear/*.png', { eager: true, import: 'default' }) as Record<string, string>;
@@ -259,6 +266,11 @@ export class IslandScene extends Phaser.Scene {
   private stage: IslandStageId = 1;
   private water!: Phaser.GameObjects.Container;
   private rampBlocks: { img: Phaser.GameObjects.Image; lag: number }[] = [];
+  /** 해안 물가·거품 층 (섬 그림 위, 사방 SHORE_LAP_PAD 넓게) */
+  private lapImg!: Phaser.GameObjects.Image;
+  private lap: ShoreLap | null = null;
+  private lapKey = '';
+  private lapAtlas: ImageData | null = null;
   private quake!: Phaser.GameObjects.Container;
   private terrain!: Phaser.GameObjects.Image;
   private forest!: Phaser.GameObjects.Container;
@@ -343,6 +355,8 @@ export class IslandScene extends Phaser.Scene {
       });
     }
     this.load.spritesheet('tile-sea-shore-soft', seaShoreSoftUrl, { frameWidth: 32, frameHeight: 32 });
+    this.load.image('shore-lap-atlas', lapAtlasUrl);
+    for (const [id, url] of Object.entries(lapMapUrls)) this.load.image(`shore-lap-map${id}`, url);
     this.load.image('v3-sea-plain', seaPlainUrl);
     for (const [id, url] of Object.entries(stageUrls)) this.load.image(`v3-stage${id}`, url);
     this.load.image('gyulsae-egg', eggUrl);
@@ -381,9 +395,11 @@ export class IslandScene extends Phaser.Scene {
     // 얕은 물(3단계 색 블록·디더링 점·반짝이)과 남쪽 해안 파도 띠. 땅 아래에 깔리고 땅과 같이 흔들린다
     this.water = this.add.container(0, 0);
     this.terrain = this.add.image(0, 0, '__DEFAULT').setOrigin(0).setVisible(false);
+    // 해안 물가·거품: 섬 그림 바로 위 (물가선이 모래 쪽 1칸까지 올라와서 땅보다 위에 둔다)
+    this.lapImg = this.add.image(-SHORE_LAP_PAD, -SHORE_LAP_PAD, '__DEFAULT').setOrigin(0).setVisible(false);
     this.forest = this.add.container(0, 0);
     this.volcano = this.add.sprite(0, 0, VOLCANO_REST, 0).setOrigin(0, 1);
-    this.quake.add([this.terrain, this.water, this.forest, this.volcano]);
+    this.quake.add([this.terrain, this.lapImg, this.water, this.forest, this.volcano]);
 
     this.decor = this.add.container(0, 0);
     this.creature = this.add.container(0, 0);
@@ -488,6 +504,7 @@ export class IslandScene extends Phaser.Scene {
 
   private stepWater() {
     for (const b of this.rampBlocks) b.img.setFrame(this.seaClock.shown(b.lag));
+    this.drawLap();
   }
 
   // ------------------------------------------------------------------ 텍스처
@@ -854,7 +871,44 @@ export class IslandScene extends Phaser.Scene {
     this.volcano.setPosition(slot.x, slot.y + VOLCANO_SLOT_H);
   }
 
+  /** 이 섬 단계의 해안 물가·거품 층을 준비한다 (단계마다 지도가 다르다) */
+  private buildLap() {
+    const mapKey = `shore-lap-map${this.stage}`;
+    const canvasKey = `shore-lap-canvas${this.stage}`;
+    if (this.lap && this.lapKey === canvasKey) return;
+    this.lapAtlas ??= readPixels(this, 'shore-lap-atlas');
+    const map = readPixels(this, mapKey);
+    if (!this.lapAtlas || !map) {
+      this.lapImg.setVisible(false);
+      return;
+    }
+    const lap = new ShoreLap(map, this.lapAtlas);
+    const tex = this.textures.exists(canvasKey)
+      ? (this.textures.get(canvasKey) as Phaser.Textures.CanvasTexture)
+      : this.textures.createCanvas(canvasKey, lap.width, lap.height);
+    if (!tex) {
+      this.lapImg.setVisible(false);
+      return;
+    }
+    const prevKey = this.lapKey;
+    this.lap = lap;
+    this.lapKey = canvasKey;
+    this.lapImg.setTexture(canvasKey).setPosition(-SHORE_LAP_PAD, -SHORE_LAP_PAD).setVisible(true);
+    // 지난 단계 캔버스는 버린다 (그래픽 메모리 1장만)
+    if (prevKey && prevKey !== canvasKey && this.textures.exists(prevKey)) this.textures.remove(prevKey);
+    this.drawLap();
+  }
+
+  private drawLap() {
+    if (!this.lap || !this.textures.exists(this.lapKey)) return;
+    const tex = this.textures.get(this.lapKey) as Phaser.Textures.CanvasTexture;
+    this.lap.draw(this.seaClock.frame);
+    tex.getContext().putImageData(this.lap.image, 0, 0);
+    tex.refresh();
+  }
+
   private buildShore() {
+    this.buildLap();
     this.tweens.killTweensOf(this.water.list);
     this.water.removeAll(true);
     this.rampBlocks = [];

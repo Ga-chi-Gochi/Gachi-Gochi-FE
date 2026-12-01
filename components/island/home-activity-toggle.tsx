@@ -79,11 +79,21 @@ const ACTIONS: Action[] = [
   },
 ];
 
-/** 홈 나침반 단계만 여기서 짚는다. 봉그깅·걷기는 가치 실천 팝업에서 이어진다. */
+/** 홈 나침반 → 펼쳐진 활동 버튼(봉그깅·걷기)까지 이 컴포넌트에서 짚는다 */
 const COMPASS_TOUR = {
   number: 1,
-  title: '나침반 눌러봅서',
-  body: '가치 실천 창이 열렸수다',
+  title: '나침반을 눌러 봅서',
+  body: '나침반 눌러그넹 봉그깅·걷기 활동 버튼이 펼쳐집니더',
+} as const;
+
+const BONG_TOUR = {
+  title: '봉그깅부터 보쿠다',
+  body: '쓰레기를 주워그넹 인증하민 경험치를 얻어마씸',
+} as const;
+
+const WALK_TOUR = {
+  title: '걷기는 영해마씸',
+  body: '걸은 만큼 귤과 경험치를 받을수이서. 이 경험치로 고치도 자라멘!',
 } as const;
 
 /**
@@ -116,22 +126,21 @@ type HomeActivityToggleProps = {
   tourEnabled?: boolean;
   /** true 면 사용자가 누르지 않아도 활동 버튼을 펼쳐 둔다(온보딩이 펼친 모습을 짚을 때) */
   expanded?: boolean;
-  /** 튜토리얼 나침반 단계에서 나침반을 누르면 가치 실천 팝업을 연다 */
-  onPracticeRequest?: () => void;
 };
 
-export function HomeActivityToggle({
-  tourEnabled = true,
-  expanded = false,
-  onPracticeRequest,
-}: HomeActivityToggleProps) {
+export function HomeActivityToggle({ tourEnabled = true, expanded = false }: HomeActivityToggleProps) {
   const { scale } = useResponsive();
   const insets = useSafeAreaInsets();
   const tutorial = useTutorial();
   const [open, setOpen] = useState(false);
-  // 나침반 단계만 FAB 위에서 안내. 봉그깅·걷기는 팝업이 맡는다.
+
   const compassTour = tourEnabled && tutorial.step === 'compass';
+  const bongTour = tourEnabled && tutorial.step === 'bongging';
+  const walkTour = tourEnabled && tutorial.step === 'walking';
   const tourBusy = tourEnabled && tutorial.step != null;
+  /** 봉그깅·걷기 단계에서는 토글을 펼친 채로 해당 버튼을 짚는다 */
+  const tourExpanded = bongTour || walkTour;
+
   const walk = useSharedValue(0);
   const bongging = useSharedValue(0);
   const shop = useSharedValue(0);
@@ -170,8 +179,8 @@ export function HomeActivityToggle({
 
   const bottomOffset = Math.max(insets.bottom, scale(BOTTOM_MIN));
 
-  // 부모(온보딩)가 펼쳐 두라고 하거나, 사용자가 연 상태면 펼친다
-  const wantOpen = expanded || open;
+  // 부모(온보딩)가 펼쳐 두라고 하거나, 사용자가 연 상태·튜토리얼 활동 단계면 펼친다
+  const wantOpen = expanded || open || tourExpanded;
   useEffect(() => {
     if (wantOpen) {
       play(true);
@@ -183,6 +192,16 @@ export function HomeActivityToggle({
   }, [wantOpen]);
 
   const pressAction = (action: Action) => {
+    if (bongTour && action.label === '봉그깅') {
+      tutorial.enterScreen('bongging');
+      go(action.href);
+      return;
+    }
+    if (walkTour && action.label === '걷기') {
+      tutorial.enterScreen('walking');
+      go(action.href);
+      return;
+    }
     if (tourBusy) {
       return;
     }
@@ -192,26 +211,43 @@ export function HomeActivityToggle({
   const pressCompass = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (compassTour) {
-      // 평소와 같이 가치 실천 팝업을 연 뒤, 봉그깅 안내로 넘어간다
-      onPracticeRequest?.();
+      // 평소와 같이 활동 버튼을 펼친 뒤, 봉그깅 버튼 안내로 넘어간다
+      playSound('ui-open');
+      setOpen(true);
+      play(true);
       tutorial.goTo('bongging');
       return;
     }
     if (tourBusy) {
       return;
     }
-    // 평소에는 가치 실천 팝업 대신 활동 버튼 3개를 펼친다(와이어프레임 최신판)
     const next = !open;
     playSound(next ? 'ui-open' : 'ui-close');
     setOpen(next);
     play(next);
   };
 
-  const target = compassTour ? activityTarget('compass', scale, insets.bottom) : null;
+  const focusName = compassTour ? ('compass' as const) : bongTour ? ('봉그깅' as const) : walkTour ? ('걷기' as const) : null;
+  const target = focusName ? activityTarget(focusName, scale, insets.bottom) : null;
+  const overlayCopy = compassTour
+    ? COMPASS_TOUR
+    : bongTour
+      ? {
+          number: tutorial.scope === 'full' ? 2 : 1,
+          total: tutorial.scope === 'full' ? undefined : 1,
+          ...BONG_TOUR,
+        }
+      : walkTour
+        ? {
+            number: tutorial.scope === 'full' ? 3 : 1,
+            total: tutorial.scope === 'full' ? undefined : 1,
+            ...WALK_TOUR,
+          }
+        : null;
 
   return (
     <>
-      {compassTour && target ? (
+      {overlayCopy && target ? (
         <>
           {/* 구멍 밖 터치를 막는다. 토글(zIndex 40) 아래, 헤더(20) 위 */}
           <View
@@ -219,9 +255,10 @@ export function HomeActivityToggle({
             style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 38 }}
           />
           <TutorialOverlay
-            step={COMPASS_TOUR.number}
-            title={COMPASS_TOUR.title}
-            body={COMPASS_TOUR.body}
+            step={overlayCopy.number}
+            total={'total' in overlayCopy ? overlayCopy.total : undefined}
+            title={overlayCopy.title}
+            body={overlayCopy.body}
             hole={(box) => ({
               centerX: box.width - target.fromRight,
               centerY: box.height - target.fromBottom,
@@ -255,6 +292,8 @@ export function HomeActivityToggle({
         {ACTIONS.map((action, index) => {
           const centerX = action.left + action.size / 2;
           const centerY = action.top + action.size / 2;
+          const tourTarget =
+            (bongTour && action.label === '봉그깅') || (walkTour && action.label === '걷기');
           return (
             <FanButton
               key={action.label}
@@ -266,7 +305,7 @@ export function HomeActivityToggle({
               fromX={scale(FAB_CENTER - centerX)}
               fromY={scale(FAB_CENTER - centerY)}
               progress={progresses[index]}
-              interactive={!tourBusy && open}
+              interactive={tourTarget || (!tourBusy && open)}
               onPress={() => pressAction(action)}
             />
           );
@@ -274,7 +313,7 @@ export function HomeActivityToggle({
 
         <Animated.View style={[{ position: 'absolute', right: 0, bottom: 0 }, compassStyle]}>
           <ImageButton
-            label={open ? '활동 닫기' : '활동 열기'}
+            label={open || tourExpanded ? '활동 닫기' : '활동 열기'}
             source={fabOpen}
             size={scale(FAB_SIZE)}
             disabled={tourBusy && !compassTour}

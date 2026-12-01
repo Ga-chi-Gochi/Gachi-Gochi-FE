@@ -37,6 +37,7 @@ import { openHealthStepsSettings } from '@/lib/health-steps';
 import type { WalkingDataSource } from '@/lib/walking-api';
 import { hasSeenWalkingIntro, markWalkingIntroSeen } from '@/lib/walking-reward';
 import { goIslandHome } from '@/lib/go-island-home';
+import { playSound } from '@/lib/sound';
 
 const KCAL_PER_STEP = 0.04;
 const STEP_LENGTH_METERS = 0.7;
@@ -73,12 +74,16 @@ export default function WalkingScreen() {
   const { status, permission, consented, agree, resetConsent, refreshPermission } = useHealthAccess();
 
   // 이 화면을 떠나면(뒤로가기·스와이프 모두) 튜토리얼이 다음 단계로 넘어간다
-  useFocusEffect(
-    useCallback(() => () => leaveScreen('walking'), [leaveScreen]),
-  );
+  useFocusEffect(useCallback(() => () => leaveScreen('walking'), [leaveScreen]));
 
   const permissionLabel =
-    permission === 'granted' ? '허용' : permission === 'unavailable' ? '이 기기 불가' : permission === 'denied' ? '거부' : '확인 중';
+    permission === 'granted'
+      ? '허용'
+      : permission === 'unavailable'
+        ? '이 기기 불가'
+        : permission === 'denied'
+          ? '거부'
+          : '확인 중';
 
   const devTools = __DEV__ ? (
     <View style={{ gap: scale(8) }}>
@@ -110,7 +115,11 @@ export default function WalkingScreen() {
         ) : status === 'ready' ? (
           <WalkingContent devTools={devTools} onHelp={() => setHelpOpen(true)} />
         ) : (
-          <WalkingConsentFlow onAgree={() => void agree().catch(() => undefined)} onLeave={() => goIslandHome()} devTools={devTools} />
+          <WalkingConsentFlow
+            onAgree={() => void agree().catch(() => undefined)}
+            onLeave={() => goIslandHome()}
+            devTools={devTools}
+          />
         )}
       </FigScreen>
       {guided ? (
@@ -140,7 +149,9 @@ export default function WalkingScreen() {
           zIndex={100}
         />
       ) : null}
-      {helpOpen && !guided ? <FeatureHelpOverlay topic="walking" onClose={() => setHelpOpen(false)} zIndex={90} /> : null}
+      {helpOpen && !guided ? (
+        <FeatureHelpOverlay topic="walking" onClose={() => setHelpOpen(false)} zIndex={90} />
+      ) : null}
     </View>
   );
 }
@@ -221,7 +232,6 @@ function WalkingContent({
     });
   }, [resetTodayClaims]);
 
-
   const showIntro = introStep != null;
   const celebrating = reward != null;
 
@@ -237,8 +247,7 @@ function WalkingContent({
     deniedNoticeShown.current = true;
     showNotice({
       title: '걸음 수 권한이 필요해요',
-      message:
-        '아이폰은 건강 앱, 안드로이드는 Health Connect 에서 가치고치의 걸음 읽기를 허용해 주세요.',
+      message: '아이폰은 건강 앱, 안드로이드는 Health Connect 에서 가치고치의 걸음 읽기를 허용해 주세요.',
       buttons: [
         { label: '설정 열기', onPress: () => openHealthStepsSettings() },
         { label: '다시 확인', onPress: () => void refresh() },
@@ -260,12 +269,33 @@ function WalkingContent({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="섬으로 돌아가기"
-          onPress={() => goIslandHome()}
+          onPress={() => {
+            playSound('ui-back');
+            goIslandHome();
+          }}
           hitSlop={4}
-          style={({ pressed }) => ({ position: 'absolute', left: scale(LAYOUT.side) + (scale(LAYOUT.back) - backSize) / 2, top: centerY - backSize / 2, opacity: pressed ? 0.75 : 1 })}>
-          <Image source={walkUi.back} style={{ width: backSize, height: backSize, ...walkPixelImage }} contentFit="fill" />
+          style={({ pressed }) => ({
+            position: 'absolute',
+            left: scale(LAYOUT.side) + (scale(LAYOUT.back) - backSize) / 2,
+            top: centerY - backSize / 2,
+            opacity: pressed ? 0.75 : 1,
+          })}>
+          <Image
+            source={walkUi.back}
+            style={{ width: backSize, height: backSize, ...walkPixelImage }}
+            contentFit="fill"
+          />
         </Pressable>
-        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: centerY - scale(LAYOUT.titleSize), height: scale(LAYOUT.titleSize) * 2, justifyContent: 'center' }}>
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: centerY - scale(LAYOUT.titleSize),
+            height: scale(LAYOUT.titleSize) * 2,
+            justifyContent: 'center',
+          }}>
           <WalkText size={LAYOUT.titleSize} center color={walkColor.title}>
             걷기
           </WalkText>
@@ -273,10 +303,22 @@ function WalkingContent({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="걷기 도움말"
-          onPress={onHelp}
+          onPress={() => {
+            playSound('ui-tap');
+            onHelp();
+          }}
           hitSlop={4}
-          style={({ pressed }) => ({ position: 'absolute', right: scale(LAYOUT.side) + (scale(LAYOUT.help) - helpSize) / 2, top: centerY - helpSize / 2, opacity: pressed ? 0.75 : 1 })}>
-          <Image source={walkUi.help} style={{ width: helpSize, height: helpSize, ...walkPixelImage }} contentFit="fill" />
+          style={({ pressed }) => ({
+            position: 'absolute',
+            right: scale(LAYOUT.side) + (scale(LAYOUT.help) - helpSize) / 2,
+            top: centerY - helpSize / 2,
+            opacity: pressed ? 0.75 : 1,
+          })}>
+          <Image
+            source={walkUi.help}
+            style={{ width: helpSize, height: helpSize, ...walkPixelImage }}
+            contentFit="fill"
+          />
         </Pressable>
       </View>
       <ScrollView contentContainerStyle={{ paddingTop: scale(LAYOUT.boardTop) - header, paddingBottom: scale(16) }}>
@@ -284,15 +326,32 @@ function WalkingContent({
           stepsLabel={isLoaded || unreadable ? String(steps) : '-'}
           statsLabel={`${formatKm(distanceMeters)}km · ${formatNumber(kcal)}Kcal`}
           accessibilityLabel={
-            unreadable ? '이 기기에서는 걸음 수를 읽을 수 없어요' : isLoaded ? `오늘 ${formatNumber(steps)} 걸음, 목표 ${formatNumber(WALKING_GOAL)} 걸음` : '걸음 수를 불러오는 중'
+            unreadable
+              ? '이 기기에서는 걸음 수를 읽을 수 없어요'
+              : isLoaded
+                ? `오늘 ${formatNumber(steps)} 걸음, 목표 ${formatNumber(WALKING_GOAL)} 걸음`
+                : '걸음 수를 불러오는 중'
           }
         />
-        <View style={{ marginTop: scale(LAYOUT.bubbleTop - LAYOUT.boardTop) - board.height, height: scale(LAYOUT.bubble), flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: scale(LAYOUT.bubbleGap) }}>
+        <View
+          style={{
+            marginTop: scale(LAYOUT.bubbleTop - LAYOUT.boardTop) - board.height,
+            height: scale(LAYOUT.bubble),
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: scale(LAYOUT.bubbleGap),
+          }}>
           <WalkCoinBubble coins={coins} size={scale(LAYOUT.bubble)} />
           <GyulsaeWear level={growthStage.level} size={scale(LAYOUT.bubble)} equipped={equipped} />
         </View>
         <View style={{ marginTop: scale(LAYOUT.barTop - LAYOUT.bubbleTop - LAYOUT.bubble) }}>
-          <WalkProgress steps={steps} claimedSteps={claimedSteps} pendingSteps={pendingSteps} width={scale(LAYOUT.barWidth)} />
+          <WalkProgress
+            steps={steps}
+            claimedSteps={claimedSteps}
+            pendingSteps={pendingSteps}
+            width={scale(LAYOUT.barWidth)}
+          />
         </View>
         <View style={{ paddingHorizontal: scale(16), paddingTop: scale(20), gap: scale(14) }}>
           {unreadable ? (
@@ -319,20 +378,31 @@ function WalkingContent({
           ) : null}
           {__DEV__ ? (
             <View style={{ gap: scale(8) }}>
-              <Text style={{ color: palette.muted, fontSize: scale(12), fontWeight: '700' }}>개발용 (배포 빌드에서는 보이지 않아요)</Text>
+              <Text style={{ color: palette.muted, fontSize: scale(12), fontWeight: '700' }}>
+                개발용 (배포 빌드에서는 보이지 않아요)
+              </Text>
               <View style={{ flexDirection: 'row', gap: scale(10) }}>
-                <FigButton label={`+${DEV_STEP_INCREMENT}걸음 테스트`} tone="white" onPress={() => setDevSteps((current) => current + DEV_STEP_INCREMENT)} />
+                <FigButton
+                  label={`+${DEV_STEP_INCREMENT}걸음 테스트`}
+                  tone="white"
+                  onPress={() => setDevSteps((current) => current + DEV_STEP_INCREMENT)}
+                />
                 <FigButton label="오늘 기록 초기화" tone="white" onPress={resetToday} />
               </View>
               <View style={{ flexDirection: 'row', gap: scale(10) }}>
-                <FigButton label={`저장 실패로 테스트: ${mockSaveFailure ? '켜짐' : '꺼짐'}`} tone="white" onPress={() => setMockSaveFailure(!mockSaveFailure)} />
+                <FigButton
+                  label={`저장 실패로 테스트: ${mockSaveFailure ? '켜짐' : '꺼짐'}`}
+                  tone="white"
+                  onPress={() => setMockSaveFailure(!mockSaveFailure)}
+                />
               </View>
             </View>
           ) : null}
           {devTools}
         </View>
       </ScrollView>
-      <View style={{ paddingTop: scale(8), marginBottom: Math.max(scale(8), scale(LAYOUT.buttonBottom) - insets.bottom) }}>
+      <View
+        style={{ paddingTop: scale(8), marginBottom: Math.max(scale(8), scale(LAYOUT.buttonBottom) - insets.bottom) }}>
         {pendingSteps.length > 0 ? (
           // 와이어프레임 최신판: 글자가 박힌 도트 버튼 그림(360×48)
           <AssetImageButton
@@ -387,7 +457,14 @@ function NoticeCard({
   const { scale } = useResponsive();
 
   return (
-    <View accessibilityRole={warning ? 'alert' : undefined} style={{ backgroundColor: warning ? palette.blush : palette.seaSoft, borderRadius: scale(24), padding: scale(18), gap: scale(12) }}>
+    <View
+      accessibilityRole={warning ? 'alert' : undefined}
+      style={{
+        backgroundColor: warning ? palette.blush : palette.seaSoft,
+        borderRadius: scale(24),
+        padding: scale(18),
+        gap: scale(12),
+      }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: scale(10) }}>
         <MaterialIcons name={icon} size={scale(22)} color={warning ? palette.tangerineDeep : palette.sea} />
         <View style={{ flex: 1, gap: scale(4) }}>

@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TutorialOverlay } from '@/components/tutorial/tutorial-overlay';
 import { useTutorial } from '@/components/tutorial/tutorial-provider';
 import { useResponsive } from '@/hooks/use-responsive';
+import { playSound } from '@/lib/sound';
 
 /** 구멍 중심이 화면 오른쪽·아래 끝에서 얼마나 떨어져 있는지(이미 scale 이 적용된 값) */
 export type TourTarget = { fromRight: number; fromBottom: number; size: number };
@@ -52,9 +53,30 @@ type Action = {
  * 자리는 와이어프레임에서 화면 오른쪽·아래 끝까지 거리를 이 AREA 상자 안 좌표로 옮긴 값.
  */
 const ACTIONS: Action[] = [
-  { label: '걷기', href: '/walking', source: require('@/assets/ui/buttons/btn-round-walk.png'), top: 28, left: 136, size: 64 },
-  { label: '봉그깅', href: '/camera', source: require('@/assets/ui/buttons/btn-round-bond.png'), top: 64, left: 60, size: 64 },
-  { label: '로컬 상점', href: '/store', source: require('@/assets/ui/buttons/btn-round-shop.png'), top: 134, left: 28, size: 64 },
+  {
+    label: '걷기',
+    href: '/walking',
+    source: require('@/assets/ui/buttons/btn-round-walk.png'),
+    top: 28,
+    left: 136,
+    size: 64,
+  },
+  {
+    label: '봉그깅',
+    href: '/camera',
+    source: require('@/assets/ui/buttons/btn-round-bond.png'),
+    top: 64,
+    left: 60,
+    size: 64,
+  },
+  {
+    label: '로컬 상점',
+    href: '/store',
+    source: require('@/assets/ui/buttons/btn-round-shop.png'),
+    top: 134,
+    left: 28,
+    size: 64,
+  },
 ];
 
 /** 홈 나침반 단계만 여기서 짚는다. 봉그깅·걷기는 가치 실천 팝업에서 이어진다. */
@@ -75,7 +97,11 @@ export function activityTarget(
 ): TourTarget {
   const bottomOffset = Math.max(insetBottom, scale(BOTTOM_MIN));
   if (name === 'compass') {
-    return { fromRight: scale(SIDE) + scale(FAB_SIZE) / 2, fromBottom: bottomOffset + scale(FAB_SIZE) / 2, size: scale(FAB_SIZE) };
+    return {
+      fromRight: scale(SIDE) + scale(FAB_SIZE) / 2,
+      fromBottom: bottomOffset + scale(FAB_SIZE) / 2,
+      size: scale(FAB_SIZE),
+    };
   }
   const action = ACTIONS.find((entry) => entry.label === name) ?? ACTIONS[0];
   return {
@@ -94,7 +120,11 @@ type HomeActivityToggleProps = {
   onPracticeRequest?: () => void;
 };
 
-export function HomeActivityToggle({ tourEnabled = true, expanded = false, onPracticeRequest }: HomeActivityToggleProps) {
+export function HomeActivityToggle({
+  tourEnabled = true,
+  expanded = false,
+  onPracticeRequest,
+}: HomeActivityToggleProps) {
   const { scale } = useResponsive();
   const insets = useSafeAreaInsets();
   const tutorial = useTutorial();
@@ -128,6 +158,7 @@ export function HomeActivityToggle({ tourEnabled = true, expanded = false, onPra
   };
 
   const go = (href: Href) => {
+    playSound('ui-tap');
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     close();
     router.push(href);
@@ -171,6 +202,7 @@ export function HomeActivityToggle({ tourEnabled = true, expanded = false, onPra
     }
     // 평소에는 가치 실천 팝업 대신 활동 버튼 3개를 펼친다(와이어프레임 최신판)
     const next = !open;
+    playSound(next ? 'ui-open' : 'ui-close');
     setOpen(next);
     play(next);
   };
@@ -182,7 +214,10 @@ export function HomeActivityToggle({ tourEnabled = true, expanded = false, onPra
       {compassTour && target ? (
         <>
           {/* 구멍 밖 터치를 막는다. 토글(zIndex 40) 아래, 헤더(20) 위 */}
-          <View onStartShouldSetResponder={() => true} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 38 }} />
+          <View
+            onStartShouldSetResponder={() => true}
+            style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 38 }}
+          />
           <TutorialOverlay
             step={COMPASS_TOUR.number}
             title={COMPASS_TOUR.title}
@@ -217,36 +252,36 @@ export function HomeActivityToggle({ tourEnabled = true, expanded = false, onPra
           height: scale(AREA),
           zIndex: 40,
         }}>
-      {ACTIONS.map((action, index) => {
-        const centerX = action.left + action.size / 2;
-        const centerY = action.top + action.size / 2;
-        return (
-          <FanButton
-            key={action.label}
-            label={action.label}
-            source={action.source}
-            size={scale(action.size)}
-            top={scale(action.top)}
-            left={scale(action.left)}
-            fromX={scale(FAB_CENTER - centerX)}
-            fromY={scale(FAB_CENTER - centerY)}
-            progress={progresses[index]}
-            interactive={!tourBusy && open}
-            onPress={() => pressAction(action)}
-          />
-        );
-      })}
+        {ACTIONS.map((action, index) => {
+          const centerX = action.left + action.size / 2;
+          const centerY = action.top + action.size / 2;
+          return (
+            <FanButton
+              key={action.label}
+              label={action.label}
+              source={action.source}
+              size={scale(action.size)}
+              top={scale(action.top)}
+              left={scale(action.left)}
+              fromX={scale(FAB_CENTER - centerX)}
+              fromY={scale(FAB_CENTER - centerY)}
+              progress={progresses[index]}
+              interactive={!tourBusy && open}
+              onPress={() => pressAction(action)}
+            />
+          );
+        })}
 
-      <Animated.View style={[{ position: 'absolute', right: 0, bottom: 0 }, compassStyle]}>
-        <ImageButton
-          label={open ? '활동 닫기' : '활동 열기'}
-          source={fabOpen}
-          size={scale(FAB_SIZE)}
-          disabled={tourBusy && !compassTour}
-          onPress={pressCompass}
-        />
-      </Animated.View>
-    </View>
+        <Animated.View style={[{ position: 'absolute', right: 0, bottom: 0 }, compassStyle]}>
+          <ImageButton
+            label={open ? '활동 닫기' : '활동 열기'}
+            source={fabOpen}
+            size={scale(FAB_SIZE)}
+            disabled={tourBusy && !compassTour}
+            onPress={pressCompass}
+          />
+        </Animated.View>
+      </View>
     </>
   );
 }

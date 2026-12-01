@@ -18,7 +18,7 @@ const pixelImageStyle = Platform.OS === 'web' ? ({ imageRendering: 'pixelated' }
 
 /** 와이어프레임 로그인 (PDF 2페이지) */
 export default function LoginScreen() {
-  const { scale } = useResponsive();
+  const { scale, width } = useResponsive();
   const insets = useSafeAreaInsets();
   const [autoLogin, setAutoLogin] = useState(true);
   const u = useWireUnit();
@@ -78,7 +78,7 @@ export default function LoginScreen() {
           accessibilityState={{ checked: autoLogin }}
           onPress={() => setAutoLogin((v) => !v)}
           style={{
-            width: 280 * u,
+            width: Math.min(scale(280), width - scale(48)),
             marginTop: scale(16),
             flexDirection: 'row',
             alignItems: 'center',

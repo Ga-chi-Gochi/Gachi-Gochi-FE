@@ -231,6 +231,14 @@ type Expand = {
   swapped: boolean;
 };
 
+/** 알 반짝 십자 자리 (알 그림 32칸 기준, 십자 가운데 칸). 알 머리 위는 말풍선 자리라 비움 */
+const NOTICE_SPARKS = [
+  { x: 4, y: 10 },
+  { x: 27, y: 7 },
+  { x: 7, y: 26 },
+  { x: 29, y: 23 },
+] as const;
+
 export class IslandScene extends Phaser.Scene {
   private dpr = 1;
   private W = 0;
@@ -266,6 +274,7 @@ export class IslandScene extends Phaser.Scene {
   private wearKey = '';
   /** 온보딩: 알을 가리키는 픽셀 느낌표·반짝이 */
   private notice!: Phaser.GameObjects.Container;
+  private noticeBubble!: Phaser.GameObjects.Image;
   private noticeBang!: Phaser.GameObjects.Image;
   private noticeSparks: Phaser.GameObjects.Image[] = [];
   private explore!: Phaser.GameObjects.Container;
@@ -1517,82 +1526,90 @@ export class IslandScene extends Phaser.Scene {
     this.drawNotice(this.time.now);
   }
 
-  /** 픽셀 느낌표·반짝이 텍스처를 한 번만 만든다 */
+  /**
+   * 알이 처음 왔을 때 머리 위 말풍선 '!' 텍스처를 한 번만 만든다.
+   * 앱 UI 말풍선(WireBubble)과 같은 회갈색 얇은 테두리 · 크림 속. 단위는 알 그림 1px (together prototype/egg-notice 3번안).
+   */
   private buildNoticeMarks() {
-    // 잔디 위에서 잘 보이게: 먹색 테두리 + 귤/금색 속
-    if (!this.textures.exists('pixel-bang-v2')) {
+    if (!this.textures.exists('egg-notice-bubble')) {
       const g = this.make.graphics({ x: 0, y: 0 });
-      g.fillStyle(0x3d2e22, 1);
-      g.fillRect(1, 0, 6, 2);
-      g.fillRect(0, 2, 8, 11);
-      g.fillRect(1, 15, 6, 2);
-      g.fillRect(2, 19, 4, 4);
-      g.fillStyle(0xff9a1a, 1);
-      g.fillRect(2, 2, 4, 9);
-      g.fillRect(3, 20, 2, 2);
-      g.fillStyle(0xffe56a, 1);
-      g.fillRect(2, 2, 2, 4);
-      g.fillRect(3, 20, 1, 1);
-      g.generateTexture('pixel-bang-v2', 8, 23);
+      g.fillStyle(0x8e7958, 1); // 테두리
+      g.fillRect(1, 0, 9, 12);
+      g.fillRect(0, 1, 11, 10);
+      g.fillStyle(0xf4ead2, 1); // 속
+      g.fillRect(1, 1, 9, 10);
+      g.fillStyle(0xfbf5e6, 1); // 위 밝은 줄
+      g.fillRect(1, 1, 9, 1);
+      g.fillStyle(0xdccaa4, 1); // 아래 그늘 줄
+      g.fillRect(1, 10, 9, 1);
+      // 꼬리
+      g.fillStyle(0x8e7958, 1);
+      g.fillRect(3, 12, 4, 1);
+      g.fillRect(4, 13, 2, 1);
+      g.fillStyle(0xdccaa4, 1);
+      g.fillRect(4, 12, 2, 1);
+      g.generateTexture('egg-notice-bubble', 11, 14);
       g.destroy();
     }
-    if (!this.textures.exists('pixel-spark-v2')) {
+    if (!this.textures.exists('egg-notice-bang')) {
       const g = this.make.graphics({ x: 0, y: 0 });
-      g.fillStyle(0x3d2e22, 1);
-      g.fillRect(3, 0, 2, 10);
-      g.fillRect(0, 4, 10, 2);
-      g.fillStyle(0xffb400, 1);
-      g.fillRect(3, 1, 2, 8);
-      g.fillRect(1, 4, 8, 2);
-      g.fillStyle(0xfff6a0, 1);
-      g.fillRect(4, 2, 1, 5);
-      g.fillRect(2, 4, 5, 1);
+      g.fillStyle(0xe8742a, 1);
+      g.fillRect(0, 0, 2, 5);
+      g.fillRect(0, 6, 2, 2);
+      g.generateTexture('egg-notice-bang', 2, 8);
+      g.destroy();
+    }
+    // 반짝 십자 (작은 것 3×3, 큰 것 5×5) — prototype/egg-notice 4번안
+    for (const r of [1, 2]) {
+      const key = `egg-notice-spark-${r}`;
+      if (this.textures.exists(key)) continue;
+      const n = r * 2 + 1;
+      const g = this.make.graphics({ x: 0, y: 0 });
+      g.fillStyle(0xfff6c8, 1);
+      g.fillRect(r, 0, 1, n);
+      g.fillRect(0, r, n, 1);
       g.fillStyle(0xffffff, 1);
-      g.fillRect(4, 4, 2, 2);
-      g.generateTexture('pixel-spark-v2', 10, 10);
+      g.fillRect(r, r, 1, 1);
+      g.generateTexture(key, n, n);
       g.destroy();
     }
-    this.noticeBang = this.add.image(0, 0, 'pixel-bang-v2').setOrigin(0.5, 1);
-    this.noticeSparks = [
-      this.add.image(0, 0, 'pixel-spark-v2').setOrigin(0.5),
-      this.add.image(0, 0, 'pixel-spark-v2').setOrigin(0.5),
-      this.add.image(0, 0, 'pixel-spark-v2').setOrigin(0.5),
-    ];
-    // 세 반짝이 모두 같은 금색 톤
-    this.noticeSparks.forEach((spark) => spark.clearTint());
-    this.notice = this.add.container(0, 0, [this.noticeBang, ...this.noticeSparks]).setVisible(false);
+    this.noticeSparks = NOTICE_SPARKS.map(() => this.add.image(0, 0, 'egg-notice-spark-1').setOrigin(0, 0));
+    this.noticeBubble = this.add.image(0, 0, 'egg-notice-bubble').setOrigin(0, 0);
+    this.noticeBang = this.add.image(0, 0, 'egg-notice-bang').setOrigin(0, 0);
+    this.notice = this.add.container(0, 0, [...this.noticeSparks, this.noticeBubble, this.noticeBang]).setVisible(false);
   }
 
-  /** 알 위·옆에 느낌표가 통통 튀고 별이 반짝인다 */
+  /** 알 머리 위 말풍선이 위아래로 살짝 통통, '!' 는 가끔 한 칸 톡 */
   private drawNotice(now: number) {
     const show = Boolean(this.state.noticeEgg) && this.creature.visible;
     this.notice.setVisible(show);
     if (!show) {
       return;
     }
-    const unit = Math.max(1, this.state.factor);
     const size = this.walk.shown;
-    const bob = Math.sin(now / 220) * 3 * unit;
-    const pop = 1 + 0.1 * Math.sin(now / 180);
-    // 기준점을 알 몸통 중심에 두고, 느낌표는 위·반짝이는 좌우·아래에 붙인다
-    this.notice.setPosition(this.creature.x, this.creature.y - size * 0.12);
-    this.noticeBang.setPosition(0, -size * 0.62 + bob);
-    this.noticeBang.setScale(2.15 * unit * pop);
-    this.noticeBang.setAngle(Math.sin(now / 260) * 6);
+    const k = size / 32; // 알 그림 1px
+    const bob = Math.round(Math.sin(now / 300) * 1.2);
+    const pop = now % 1800 < 120 ? 1 : 0;
+    // 알 그림(32칸) 기준: 말풍선 왼쪽 = 가운데 - 5, 위 = 알 칸 위 - 12 (꼬리 끝이 알 머리 바로 위)
+    const left = this.snap(this.creature.x - 5 * k);
+    const top = this.snap(this.creature.y - size / 2 + (-12 + bob) * k);
+    this.notice.setPosition(0, 0);
+    this.noticeBubble.setPosition(left, top).setScale(k);
+    this.noticeBang.setPosition(left + 4 * k, this.snap(top + (2 - pop) * k)).setScale(k);
 
-    const sparkOffsets = [
-      { x: -size * 0.48, y: -size * 0.08, phase: 0 },
-      { x: size * 0.5, y: -size * 0.12, phase: 1.7 },
-      // 알과 겹치지 않게 발 더 아래쪽으로
-      { x: 0, y: size * 0.92, phase: 3.1 },
-    ];
+    // 반짝 십자: 알 주변 네 곳에서 번갈아 켜졌다 꺼짐 (돌지 않음). 켜지면 작게 → 크게 → 작게
+    const eggLeft = this.creature.x - size / 2;
+    const eggTop = this.creature.y - size / 2;
     this.noticeSparks.forEach((spark, index) => {
-      const offset = sparkOffsets[index]!;
-      const pulse = 0.55 + 0.45 * Math.max(0, Math.sin(now / 160 + offset.phase));
-      spark.setPosition(offset.x + Math.sin(now / 300 + offset.phase) * 1.5, offset.y + bob * 0.25);
-      spark.setScale(unit * (1.2 + pulse * 0.55));
-      spark.setAlpha(0.7 + pulse * 0.3);
-      spark.setAngle((now / 18 + index * 40) % 360);
+      const spot = NOTICE_SPARKS[index]!;
+      const t = ((now + index * 360) % 1800) / 1800;
+      if (t > 0.45) {
+        spark.setVisible(false);
+        return;
+      }
+      const r = t < 0.15 || t >= 0.3 ? 1 : 2;
+      spark.setTexture(`egg-notice-spark-${r}`).setVisible(true).setScale(k);
+      spark.setPosition(this.snap(eggLeft + (spot.x - r) * k), this.snap(eggTop + (spot.y - r) * k));
     });
   }
 

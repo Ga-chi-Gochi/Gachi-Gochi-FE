@@ -38,21 +38,36 @@ export function StoreDetailSheet({
   if (product && product !== shown) {
     setShown(product);
   }
+  // 창이 닫히며 사라지는 동안에는 마지막 상태로 그린다.
+  // ('벗게' 를 누르면 창이 닫히는데, 그 사이 고른 물건이 풀려 버튼이 잠깐 '사게' 로 바뀌어 보였다)
+  const live = { owned, wear, place, blockedLabel, note };
+  const [frozen, setFrozen] = useState(live);
+  if (
+    product &&
+    (frozen.owned !== owned ||
+      frozen.wear !== wear ||
+      frozen.place !== place ||
+      frozen.blockedLabel !== blockedLabel ||
+      frozen.note !== note)
+  ) {
+    setFrozen(live);
+  }
+  const view = product ? live : frozen;
 
   const action = () => {
     if (!shown) {
       return null;
     }
-    if (blockedLabel) {
-      return <StoreWireButton label={blockedLabel} disabled />;
+    if (view.blockedLabel) {
+      return <StoreWireButton label={view.blockedLabel} disabled />;
     }
-    if (wear && onWear) {
-      return <StoreWireButton label={wear === 'unequip' ? '벗게' : '착용허게'} onPress={() => onWear(shown)} />;
+    if (view.wear && onWear) {
+      return <StoreWireButton label={view.wear === 'unequip' ? '벗게' : '착용허게'} onPress={() => onWear(shown)} />;
     }
-    if (place && onPlace) {
-      return <StoreWireButton label={place === 'move' ? '옮기게' : '섬에 놓게'} onPress={() => onPlace(shown)} />;
+    if (view.place && onPlace) {
+      return <StoreWireButton label={view.place === 'move' ? '옮기게' : '섬에 놓게'} onPress={() => onPlace(shown)} />;
     }
-    if (owned) {
+    if (view.owned) {
       return <StoreWireButton label="이미 이수다" disabled />;
     }
     if (shown.kind === 'coin') {
@@ -85,9 +100,9 @@ export function StoreDetailSheet({
             <GalmuriText size={11} center color={storeWire.sub} style={{ lineHeight: scale(17) }}>
               {shown.description}
             </GalmuriText>
-            {note ? (
+            {view.note ? (
               <GalmuriText size={11} center>
-                {note}
+                {view.note}
               </GalmuriText>
             ) : null}
             <View style={{ alignSelf: 'stretch', gap: scale(12), marginTop: scale(4) }}>

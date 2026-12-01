@@ -6,7 +6,6 @@ import { WalkText } from '@/components/walking/walk-text';
 import { WALKING_GOAL } from '@/constants/walking-reward';
 import { uiWire } from '@/constants/ui-assets';
 import { useResponsive } from '@/hooks/use-responsive';
-import { useWireUnit } from '@/hooks/use-wire-unit';
 
 export const WALK_BOARD = { width: 254, height: 152 };
 
@@ -20,9 +19,9 @@ const NUMBER_MAX = 46;
 const NUMBER_MIN = 32;
 
 export function useWalkBoardSize() {
-  // 판 그림은 도트 한 칸이 1px — 기기 픽셀 정수배로 맞춰 깨지지 않게
-  const u = useWireUnit(1);
-  return { width: WALK_BOARD.width * u, height: WALK_BOARD.height * u };
+  // 판 크기는 디자인 배율 그대로 (작은 화면에서 넘치거나 글자와 어긋나지 않게)
+  const { scale } = useResponsive();
+  return { width: scale(WALK_BOARD.width), height: scale(WALK_BOARD.height) };
 }
 
 type WalkBoardProps = {

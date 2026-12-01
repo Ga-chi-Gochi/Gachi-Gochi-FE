@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Platform } from 'react-native';
 
 type EruptPhase = 'idle' | 'erupt' | 'gas';
 
@@ -57,6 +58,12 @@ export function VolcanoEruptionProvider({ children }: { children: ReactNode }) {
     setShaking(false);
     setPhase('idle');
   }, []);
+
+  // 소리 고르기 페이지(public/sound-lab)에서 화산 연출만 다시 보려고 부르는 곳 (웹만, 시험용)
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    (window as unknown as { __gachiVolcano?: unknown }).__gachiVolcano = { erupt, phase };
+  }, [erupt, phase]);
 
   const value = useMemo(
     () => ({ token, phase, shaking, boiling, erupt, calm, openFog, finish }),

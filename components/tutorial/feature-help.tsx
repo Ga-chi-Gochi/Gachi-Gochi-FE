@@ -7,6 +7,7 @@ import { gachiUi, galmuri } from '@/constants/gachi-ui';
 import { getFeatureHelp, type FeatureHelpTopic } from '@/constants/feature-help';
 import { pixel } from '@/constants/pixel-theme';
 import { useResponsive } from '@/hooks/use-responsive';
+import { playSound } from '@/lib/sound';
 
 export type { FeatureHelpTopic };
 
@@ -25,7 +26,10 @@ export function FeatureHelpButton({ onPress, size = 42 }: { onPress: () => void;
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="도움말"
-      onPress={onPress}
+      onPress={() => {
+        playSound('ui-tap');
+        onPress();
+      }}
       hitSlop={8}
       style={{ width: box, height: box, alignItems: 'center', justifyContent: 'center' }}>
       {({ pressed }) => (
@@ -90,11 +94,15 @@ export function FeatureHelpOverlay({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="도움말 닫기"
-        onPress={onClose}
+        onPress={() => {
+          playSound('ui-back');
+          onClose();
+        }}
         style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: pixel.dim }}
       />
       <View style={{ width: '100%', maxWidth: scale(360), alignSelf: 'center' }}>
-        <WireBox style={{ paddingHorizontal: scale(26), paddingTop: scale(24), paddingBottom: scale(26), gap: scale(14) }}>
+        <WireBox
+          style={{ paddingHorizontal: scale(26), paddingTop: scale(24), paddingBottom: scale(26), gap: scale(14) }}>
           <GalmuriText size={16} bold center style={{ fontFamily: galmuri.bold }}>
             {help.title}
           </GalmuriText>

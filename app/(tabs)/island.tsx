@@ -17,6 +17,7 @@ import { ResourceHeader } from '@/components/island/resource-header';
 import { ValuePracticePopup } from '@/components/gachi-ui';
 import { OnboardingFlow } from '@/components/onboarding/onboarding-flow';
 import { PixelButton, PixelText } from '@/components/pixel/pixel-ui';
+import { SoundSettingsRows } from '@/components/sound-settings';
 import { usePlayState } from '@/components/play-state';
 import { ExploreUnlockTour } from '@/components/tutorial/explore-unlock-tour';
 import { FeatureHelpOverlay } from '@/components/tutorial/feature-help';
@@ -27,6 +28,7 @@ import { pixel } from '@/constants/pixel-theme';
 import { useResponsive } from '@/hooks/use-responsive';
 import { readExploreIntroSeen, readExploreRewardIntroSeen } from '@/lib/explore-intro-state';
 import { hasSeenOnboarding, readCreatureName } from '@/lib/onboarding-state';
+import { playSound } from '@/lib/sound';
 
 /** 프로필에 보여줄 목 닉네임 */
 const PROFILE_NAME = '가치';
@@ -227,6 +229,8 @@ export default function IslandHomeScreen() {
   ]);
 
   const openPet = () => {
+    // 귤새를 누르면 짹 (쓰담쓰담이 꺼져 있어도 반응은 있게)
+    playSound('bird-chirp');
     if (!PET_FEATURE_ENABLED || zoneUnlockReveal || pendingPlaceItemId) {
       return;
     }
@@ -356,6 +360,10 @@ export default function IslandHomeScreen() {
             </ScrollView>
           ) : sheet?.kind === 'settings' ? (
             <View style={{ gap: scale(10) }}>
+              <PixelText size={12} color={pixel.muted}>
+                소리
+              </PixelText>
+              <SoundSettingsRows />
               <PixelText size={12} color={pixel.muted}>
                 도움말
               </PixelText>

@@ -1,12 +1,15 @@
 import { Image } from 'expo-image';
+import { useEffect } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 
 import { GalmuriText } from '@/components/gachi-ui/galmuri-text';
-import { gachiUi, galmuri } from '@/constants/gachi-ui';
-import { uiBongging, uiWire } from '@/constants/ui-assets';
+import { WireBox, WireButton } from '@/components/gachi-ui/wire-kit';
+import { WalkRewardCard } from '@/components/walking/walk-reward-popup';
+import { gachiUi } from '@/constants/gachi-ui';
+import { uiBongging } from '@/constants/ui-assets';
 import { useResponsive } from '@/hooks/use-responsive';
-import { useWireUnit } from '@/hooks/use-wire-unit';
 import { BONGGING_DAILY_LIMIT } from '@/lib/bongging-daily';
+import { playSound } from '@/lib/sound';
 
 const pixelImageStyle = Platform.OS === 'web' ? ({ imageRendering: 'pixelated' } as const) : undefined;
 
@@ -23,6 +26,9 @@ export type BonggingResult = { kind: 'reward'; xp: number; count: number } | { k
  */
 export function BonggingResultPopup({ result, onClose }: { result: BonggingResult; onClose: () => void }) {
   const { scale, height: screenHeight } = useResponsive();
+  useEffect(() => {
+    playSound(result.kind === 'reward' ? 'reward-cert' : 'bong-limit');
+  }, [result.kind]);
 
   return (
     <View
@@ -39,30 +45,39 @@ export function BonggingResultPopup({ result, onClose }: { result: BonggingResul
         justifyContent: result.kind === 'limit' ? 'center' : 'flex-start',
         paddingTop: result.kind === 'reward' ? Math.max(scale(80), screenHeight * (TOAST_TOP / 852)) : 0,
       }}>
-      {result.kind === 'reward' ? <RewardPanel xp={result.xp} count={result.count} onClose={onClose} /> : <LimitPanel onClose={onClose} />}
+      {result.kind === 'reward' ? (
+        <RewardPanel xp={result.xp} count={result.count} onClose={onClose} />
+      ) : (
+        <LimitPanel onClose={onClose} />
+      )}
     </View>
   );
 }
 
 function RewardPanel({ xp, count, onClose }: { xp: number; count: number; onClose: () => void }) {
-  const u = useWireUnit();
-  const scale = (n: number) => n * u;
-  const width = scale(PANEL.width);
-  const height = scale(PANEL.height);
+  const { scale, width: screenWidth } = useResponsive();
+  // 크기는 디자인 배율(scale) 그대로, 화면보다 넓어지지 않게. 판·카드·버튼은 늘려도 깨지지 않는 도트 상자 부품
+  const width = Math.min(scale(PANEL.width), screenWidth - scale(32));
 
   return (
     <View style={{ alignItems: 'center', gap: scale(10) }}>
       <Image
         source={uiBongging.toastClean}
         accessibilityLabel="섬 바당이 깨끗해졌수다!"
-        style={{ width: scale(PANEL.width), height: scale(40), ...pixelImageStyle }}
+        style={{ width, height: width * (40 / PANEL.width), ...pixelImageStyle }}
         contentFit="contain"
       />
-      <View style={{ width, height, alignItems: 'center' }}>
-        <Image source={uiWire.popupPanel} style={{ position: 'absolute', width, height, ...pixelImageStyle }} contentFit="fill" />
+      <WireBox
+        style={{
+          width,
+          paddingHorizontal: scale(24),
+          paddingTop: scale(22),
+          paddingBottom: scale(28),
+          alignItems: 'center',
+          gap: scale(10),
+        }}>
         <View
           style={{
-            marginTop: scale(16),
             paddingHorizontal: scale(10),
             paddingVertical: scale(3),
             borderRadius: scale(10),
@@ -74,58 +89,49 @@ function RewardPanel({ xp, count, onClose }: { xp: number; count: number; onClos
             {`오늘 봉그깅 ${Math.min(count, BONGGING_DAILY_LIMIT)}/${BONGGING_DAILY_LIMIT}`}
           </GalmuriText>
         </View>
-        <GalmuriText size={14} center style={{ marginTop: scale(8) }}>
+        <GalmuriText size={14} center>
           잘 봉갔수다! 보상 드리쿠다.
         </GalmuriText>
-        <View style={{ width: scale(CARD.width), height: scale(CARD.height), marginTop: scale(8) }}>
-          <Image
-            source={uiWire.walkCard}
-            style={{ position: 'absolute', width: scale(CARD.width), height: scale(CARD.height), ...pixelImageStyle }}
-            contentFit="fill"
-          />
-          <View style={{ height: scale(CARD.line), alignItems: 'center', justifyContent: 'center' }}>
-            <GalmuriText size={24} center>
-              {`+${xp} XP`}
-            </GalmuriText>
-          </View>
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: scale(4) }}>
-            <GalmuriText size={11} center color="#503E2C">
-              경험치
-            </GalmuriText>
-          </View>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="확인했수다"
-          onPress={onClose}
-          style={({ pressed }) => ({ marginTop: scale(16), width: scale(144), height: scale(36), opacity: pressed ? 0.8 : 1 })}>
-          <Image source={uiWire.btnTextPrimary} style={{ position: 'absolute', width: scale(144), height: scale(36), ...pixelImageStyle }} contentFit="fill" />
-          <View style={{ flex: 1, justifyContent: 'center', paddingBottom: scale(3) }}>
-            <GalmuriText size={14} bold center color={gachiUi.white} style={{ fontFamily: galmuri.bold }}>
-              확인했수다
-            </GalmuriText>
-          </View>
-        </Pressable>
-      </View>
+        <WalkRewardCard width={scale(CARD.width)} stepsLabel="경험치">
+          <GalmuriText size={22} center numberOfLines={1}>
+            {`+${xp} XP`}
+          </GalmuriText>
+        </WalkRewardCard>
+        <WireButton label="확인했수다" onPress={onClose} style={{ marginTop: scale(4) }} />
+      </WireBox>
     </View>
   );
 }
 
 function LimitPanel({ onClose }: { onClose: () => void }) {
-  const u = useWireUnit();
-  const scale = (n: number) => n * u;
-  const width = scale(352);
-  const height = scale(200);
+  const { scale, width: screenWidth } = useResponsive();
+  // 디자이너 한도 창 그림(352×200) — 화면보다 넓어지지 않게
+  const width = Math.min(scale(352), screenWidth - scale(16));
+  const height = width * (200 / 352);
 
   return (
     <View style={{ width, height }}>
-      <Image source={uiBongging.popupLimit} accessibilityLabel="오늘은 여기까지마씸" style={{ width, height, ...pixelImageStyle }} contentFit="contain" />
+      <Image
+        source={uiBongging.popupLimit}
+        accessibilityLabel="오늘은 여기까지마씸"
+        style={{ width, height, ...pixelImageStyle }}
+        contentFit="contain"
+      />
       {/* 그림에 박힌 '알았수다' 버튼 자리 */}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="알았수다"
-        onPress={onClose}
-        style={{ position: 'absolute', left: width * 0.22, right: width * 0.22, top: height * 0.7, height: height * 0.22 }}
+        onPress={() => {
+          playSound('ui-tap');
+          onClose();
+        }}
+        style={{
+          position: 'absolute',
+          left: width * 0.22,
+          right: width * 0.22,
+          top: height * 0.7,
+          height: height * 0.22,
+        }}
       />
     </View>
   );

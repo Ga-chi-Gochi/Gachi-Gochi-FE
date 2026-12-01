@@ -17,11 +17,12 @@ import { exploreForestCharacter, exploreGochiLevel } from '@/constants/explore';
 import type { IslandZoneId } from '@/constants/island-zones';
 import { wearLayers } from '@/constants/wear-slots';
 import { useResponsive } from '@/hooks/use-responsive';
+import { playSound, setMusicLevel } from '@/lib/sound';
 
 const GAME_HTML = require('@/assets/game/island.html');
 
 /** game:build 후 웹뷰가 옛 HTML 을 붙들지 않게 올린다 */
-const ISLAND_GAME_BUILD = 'explore-find-1';
+const ISLAND_GAME_BUILD = 'egg-bubble-spark-1';
 
 /** 바다 기본 색. 게임이 뜨기 전에도 같은 색이 보이게 한다. */
 export const ISLAND_SEA = '#2ca6a4';
@@ -269,7 +270,6 @@ export function IslandGame({
       play.exploreForestUnlocked,
       exploreFound,
       exploreGochi,
-      play.exploringGochiId,
       play.growthReveal,
       play.growthStage.level,
       play.isExploring,
@@ -295,9 +295,17 @@ export function IslandGame({
     if (readyRef.current) post(JSON.stringify({ type: 'pause', paused: !focused }));
   }, [focused, post]);
 
+  // 분화 도중 섬 화면이 닫혀 'done' 이 안 오면 줄인 배경음이 그대로 남는다 → 닫힐 때 원래대로
+  useEffect(() => {
+    if (preview) return;
+    return () => setMusicLevel(1);
+  }, [preview]);
+
   // "섬 넓히기" → 분화 시작 (VolcanoEruptionProvider 의 token 이 오른다)
   useEffect(() => {
     if (preview || token <= 0) return;
+    // 화산 시작: 배경음만 줄인다 (전조 소리는 없앰 — 0.52초 뒤 분출 소리와 겹치기만 해서. 사용자 결정 2026-12-01)
+    setMusicLevel(0.3);
     if (readyRef.current) post(JSON.stringify({ type: 'erupt' }));
     else pendingEruptRef.current = true;
   }, [post, preview, token]);
@@ -325,6 +333,7 @@ export function IslandGame({
           } else if (h.phase !== 'idle') {
             // 분화 도중 웹뷰가 다시 떴다: 연출은 사라졌으니 상태만 정리한다 (안 하면 다시는 못 넓힌다)
             h.onAsh(NO_ASH);
+            setMusicLevel(1);
             h.finish();
           }
           break;
@@ -338,15 +347,21 @@ export function IslandGame({
           h.onTapCreature();
           break;
         case 'calm':
+          // 분출 순간 '뻥'
+          playSound('volcano-boom');
           h.calm();
           break;
         case 'fog':
+          playSound('volcano-ash');
           h.openFog();
           break;
         case 'reveal':
           h.reveal();
           break;
         case 'done':
+          // 새 땅 짠 + 배경음 원래대로
+          playSound('volcano-newland');
+          setMusicLevel(1);
           h.finish();
           // 연출이 끝나면 busy 를 풀어, 다음 XP 확장도 같은 경로로 돌 수 있게 한다
           h.releaseExpand();

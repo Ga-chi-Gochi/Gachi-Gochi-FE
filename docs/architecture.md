@@ -1,6 +1,6 @@
 # 가치고치 아키텍처 (요약)
 
-구성도·레이어만 정리합니다. 설계 근거·API·로드맵은 **[README — 아키텍처 설계](../README.md#아키텍처-설계)** 를 보세요.
+구성도·레이어만 정리합니다. 설계 근거·API·로드맵은 **[README — 기술 스택 · 아키텍처](../README.md#기술-스택--아키텍처)** 를 보세요.
 
 ---
 
@@ -12,14 +12,17 @@
 
 ```text
 유저 ──HTTPS──► [ Gachi-Gochi Runtime ]
-                  Expo App (RN · Router · Phaser · AsyncStorage · Gemini/Health)
-                       │ REST (예정)
+                  Expo App (RN · Router · Phaser · AsyncStorage · Health)
+                       │ REST
                        ▼
-                  FastAPI ──DB──► Supabase (Auth · Postgres · Storage)
-                  EAS Build → iOS/Android → Expo App  [서버 배포 예정]
+                  Supabase Edge Functions (Deno · TypeScript)  [서울]
+                       │ AI 판별
+                       ▼
+                  Gemini (Vision API · 서버 전용 키)
+                  EAS Build → iOS/Android → Expo App · Server Deploy = Supabase(서울)
 ```
 
-지금은 클라가 **AsyncStorage** 로 동작하고, 서버는 `lib/*-api.ts` + `EXPO_PUBLIC_API_URL` 에 붙입니다.
+클라 로컬은 **AsyncStorage**, API는 Supabase Edge Functions(`lib/*-api.ts` + `EXPO_PUBLIC_API_URL`)로 붙습니다.
 
 ---
 
@@ -32,7 +35,7 @@
 | 섬 | Phaser ↔ WebView | `game/`, `components/island/` |
 | 상태 | 성장·XP·탐험 | `components/play-state.tsx` |
 | 로컬 저장 | 온보딩·걷기·섬 | `lib/*-state.ts` |
-| API 스텁 | FastAPI 연동 자리 | `lib/walking-api.ts`, `lib/explore-api.ts` |
-| 백엔드 | FastAPI + Supabase | (서버 레포) |
+| API | Supabase Edge Functions | `lib/walking-api.ts`, `lib/explore-api.ts` |
+| 백엔드 | Supabase Edge Functions | 서울 리전 |
 
 섬 홈 경로: `ISLAND_HOME` = `/(tabs)/island` (`constants/routes.ts`)

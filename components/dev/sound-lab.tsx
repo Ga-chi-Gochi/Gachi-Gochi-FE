@@ -27,7 +27,7 @@ const SLOT: Record<string, SoundId | null> = {
   buy: 'shop-buy',
   short: 'shop-short',
   place: 'place-drop',
-  pick: null,
+  pick: 'place-pick',
   invalid: 'place-invalid',
   coin: 'reward-coin',
   count: null,
@@ -65,7 +65,16 @@ function optionsOf(act: Act): Option[] {
   const slot = SLOT[act.id];
   return [
     { id: 'default', label: slot ? '지금 앱 소리' : '(앱에 아직 이 소리 자리가 없어요)' },
-    ...act.cands.filter((c) => !c.now).map((c) => ({ id: c.id, label: c.label, file: BASE + c.file, sec: c.sec, file2: c.file2 ? BASE + c.file2 : undefined, sec2: c.sec2 })),
+    ...act.cands
+      .filter((c) => !c.now)
+      .map((c) => ({
+        id: c.id,
+        label: c.label,
+        file: BASE + c.file,
+        sec: c.sec,
+        file2: c.file2 ? BASE + c.file2 : undefined,
+        sec2: c.sec2,
+      })),
     { id: 'none', label: '소리 없음' },
   ];
 }
@@ -149,8 +158,11 @@ export function SoundLab() {
   if (!on || acts.length === 0) return null;
 
   const options = active ? optionsOf(active) : [];
-  const pickId = active ? picks[active.id] ?? 'default' : 'default';
-  const index = Math.max(0, options.findIndex((o) => o.id === pickId));
+  const pickId = active ? (picks[active.id] ?? 'default') : 'default';
+  const index = Math.max(
+    0,
+    options.findIndex((o) => o.id === pickId),
+  );
 
   const choose = (act: Act, optionId: string) => {
     const next = { ...picks, [act.id]: optionId };
@@ -181,7 +193,14 @@ export function SoundLab() {
       window.prompt('복사해서 채팅에 붙여 주세요', text);
     }
   };
-  const hint = active ? (refs[active.id] || '').replace(/<br>/g, ' ').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').split('추천')[0].trim() : '';
+  const hint = active
+    ? (refs[active.id] || '')
+        .replace(/<br>/g, ' ')
+        .replace(/<[^>]+>/g, '')
+        .replace(/&lt;/g, '<')
+        .split('추천')[0]
+        .trim()
+    : '';
 
   const btn = (label: string, onPress: () => void, wide = false) => (
     <Pressable
@@ -204,8 +223,27 @@ export function SoundLab() {
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 9999 }}>
       {list ? (
-        <View style={{ position: 'absolute', top: insets.top + 8, right: 8, bottom: insets.bottom + 8, left: 8, backgroundColor: '#FFF3D6', borderWidth: 2, borderColor: INK }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 8, borderBottomWidth: 2, borderColor: INK, backgroundColor: '#E3C48F' }}>
+        <View
+          style={{
+            position: 'absolute',
+            top: insets.top + 8,
+            right: 8,
+            bottom: insets.bottom + 8,
+            left: 8,
+            backgroundColor: '#FFF3D6',
+            borderWidth: 2,
+            borderColor: INK,
+          }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              padding: 8,
+              borderBottomWidth: 2,
+              borderColor: INK,
+              backgroundColor: '#E3C48F',
+            }}>
             <Text style={{ flex: 1, fontSize: 14, fontWeight: '700', color: INK }}>소리 자리 전체 (눌러서 고르기)</Text>
             {btn(copied ? '복사했어요!' : '고른 것 복사', () => void copy(), true)}
             {btn('닫기', () => setList(false), true)}
@@ -220,13 +258,25 @@ export function SoundLab() {
                     setActiveId(a.id);
                     setList(false);
                   }}
-                  style={{ padding: 8, borderWidth: 1, borderColor: '#C9A46A', backgroundColor: a.id === activeId ? '#FFE9CF' : '#FFFAF0' }}>
+                  style={{
+                    padding: 8,
+                    borderWidth: 1,
+                    borderColor: '#C9A46A',
+                    backgroundColor: a.id === activeId ? '#FFE9CF' : '#FFFAF0',
+                  }}>
                   <Text style={{ fontSize: 13, fontWeight: '700', color: INK }}>
                     {a.name}
                     {SLOT[a.id] ? '' : '  · 앱에 아직 없음'}
                   </Text>
                   <Text style={{ fontSize: 11, color: SUB, marginTop: 2 }}>{a.where}</Text>
-                  <Text style={{ fontSize: 12, color: picks[a.id] && picks[a.id] !== 'default' ? '#D9622A' : SUB, marginTop: 2 }}>지금: {o?.label}</Text>
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      color: picks[a.id] && picks[a.id] !== 'default' ? '#D9622A' : SUB,
+                      marginTop: 2,
+                    }}>
+                    지금: {o?.label}
+                  </Text>
                 </Pressable>
               );
             })}
@@ -262,7 +312,13 @@ export function SoundLab() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 {btn('◀', () => step(-1))}
                 <Pressable onPress={() => preview(active, options[index])} style={{ flex: 1, paddingHorizontal: 4 }}>
-                  <Text style={{ fontSize: 12, color: options[index].id === 'default' ? SUB : '#D9622A', fontWeight: '700' }} numberOfLines={1}>
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      color: options[index].id === 'default' ? SUB : '#D9622A',
+                      fontWeight: '700',
+                    }}
+                    numberOfLines={1}>
                     {index + 1}/{options.length} {options[index].label}
                   </Text>
                   <Text style={{ fontSize: 10, color: SUB }}>누르면 다시 듣기</Text>

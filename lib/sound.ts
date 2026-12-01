@@ -183,9 +183,12 @@ export function playOriginal(id: SoundId) {
  */
 /** 누르면 곧바로 결과 소리(짤랑 · 귤 받기 · 알 받기)가 나는 버튼: 클릭 소리를 빼서 두 번 겹치지 않게 (스타듀 구매처럼) */
 const RESULT_LABELS = new Set(['사게', '보상 받게', '받아 봅서']);
+/** 누르는 순간 그 행동 소리가 나는 버튼: 클릭 대신 그 소리 하나만 ('옮기게' = 놓인 장식을 집어 듦) */
+const ACTION_SOUNDS: Record<string, SoundId> = { 옮기게: 'place-pick' };
 
 export function buttonSoundId(label: string, back = false): SoundId | null {
   if (RESULT_LABELS.has(label)) return null;
+  if (ACTION_SOUNDS[label]) return ACTION_SOUNDS[label];
   if (back || /뒤로|닫|이따가|취소|나중|벗게/.test(label)) return 'ui-back';
   return 'ui-tap';
 }

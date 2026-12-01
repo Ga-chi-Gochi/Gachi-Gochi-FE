@@ -19,8 +19,8 @@ import { useResponsive } from '@/hooks/use-responsive';
 
 // 처음 들어온 사용자에게 순서대로 보여 주는 설명 팝업 문구.
 export const WALKING_INTRO_MESSAGES = [
-  `걸으면 귤과 XP가 생겨요! 하루에 ${WALKING_STEP_INTERVAL.toLocaleString('ko-KR')}걸음마다 '보상 받게'를 누르면 귤 ${WALKING_REWARD_COINS}개와 XP ${WALKING_REWARD_XP}를 받을 수 있어요. ${WALKING_GOAL.toLocaleString('ko-KR')}걸음을 다 채우면 깜짝 선물도 있수다!`,
-  '귤은 가치고치 세계의 화폐라 상점에서 쓸 수 있고, XP가 쌓이면 귤새가 자라요. 보상은 날마다 새로 받을 수 있어요!',
+  `걸으면 귤과 XP가 생겨마씸! 하루에 ${WALKING_STEP_INTERVAL.toLocaleString('ko-KR')} 걸마다 보상받게를 누르민 귤 ${WALKING_REWARD_COINS}개영 XP ${WALKING_REWARD_XP}개를 받을 수 있수다. ${WALKING_GOAL.toLocaleString('ko-KR')}걸음을 다 채우민 깜짝 선물도 있수다!`,
+  '귤은 가치고치 세계의 화폐여그넹 상점에서도 쓸 수 있곡, XP가 쌓이면 귤새가 자라마씨. 보상은 날마다 새로 받을 수 있수다!',
 ];
 
 type WalkingIntroPopupProps = {

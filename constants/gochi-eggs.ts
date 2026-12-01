@@ -43,7 +43,7 @@ export const GOCHI_EGGS: GochiEggDef[] = [
   {
     id: 'moss-egg',
     name: '이끼 알',
-    detail: '초록 점무늬가 돋는 알. 숲 이끼 냄새가 나요.',
+    detail: '초록 점무늬가 돋는 알, 숲이끼 냄새가 남주게',
     sprite: 'moss-egg',
     rarity: 'uncommon',
     source: '서쪽 숲 탐험',

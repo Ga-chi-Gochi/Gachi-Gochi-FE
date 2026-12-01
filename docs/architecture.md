@@ -6,7 +6,7 @@
 
 ## 구성도
 
-![가치고치 시스템 아키텍처](architecture-overview.png)
+![가치고치 시스템 아키텍처](architecture-overview-ai-v2.jpg)
 
 발표·README용 고해상도(16:9): [architecture-diagram.html](architecture-diagram.html)
 

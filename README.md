@@ -7,6 +7,18 @@ Expo SDK 58 · Expo Router · Phaser 섬 · 픽셀 UI
 
 ---
 
+## 팀원
+
+| 이름 | 직무 | GitHub 계정 | 담당 기능 |
+|------|------|-------------|-----------|
+| 윤효린 | 기획/디자인 및 팀장 | - | UI디자인 및 캐릭터디자인 |
+| 박연보 | 기획/디자인 | - | UI디자인 및 캐릭터디자인 |
+| 정현우 | 프론트엔드 | - | 추후 예정 |
+| 홍지수 | 프론트엔드 | - | 추후 예정 |
+| 이승현 | 백엔드 | - | 추후 예정 |
+
+---
+
 ## 시작하기
 
 ### 요구 사항
@@ -57,15 +69,16 @@ npm run game:build
 
 ## 기술 스택 · 아키텍처
 
-| 영역 | 선택 | 이유 |
+| 블록 | 구성 | 연결 |
 |------|------|------|
-| 앱 | Expo / RN / Expo Router / TypeScript | 이미 구현 · EAS 배포 |
-| 섬 | Phaser 3 + WebView | 픽셀·연출 자유도 |
-| 걷기 | HealthKit / Health Connect | 네이티브 걸음 데이터 |
-| 봉그깅 | expo-camera → Edge Functions → Gemini | 키는 서버 전용 |
-| 상태 | AsyncStorage · 로컬 PlayState | 오프라인 · 연동 전 SoT |
-| API / BaaS | Supabase Edge Functions (Deno · TS, **서울**) | Auth·DB·Storage 일체 |
-| 배포(앱) | EAS | iOS/Android 클라우드 빌드 |
+| **Expo App** | Expo · React Native · TypeScript · Expo Router | 기기 앱 ↔ 화면·상태 |
+| | `IslandGame` (Phaser · WebView) ↔ `PlayStateProvider` (`postMessage`) | 섬 게임 · 전역 플레이 상태 |
+| | `AsyncStorage` (기기 로컬 · **SoT**) | 온보딩·섬·걷기·보상 저장 |
+| **External** | HealthKit / Health Connect (걷기 데이터) | Expo App ↔ `건강 데이터` |
+| | Gemini (Vision API · **서버 전용**) | Backend → `AI 판별` (앱 직접 호출 없음) |
+| **Backend** | Supabase Edge Functions (Deno · TypeScript, **서울**) | Expo App → `REST · 봉그깅` |
+| **Build & Deploy** | EAS Build → iOS · Android | `앱 배포` → Expo App |
+| | Server Deploy = Supabase (서울) | Edge Functions 운영 |
 
 <img src="docs/architecture-overview-ai-v2.jpg" width="820" alt="가치고치 시스템 아키텍처" />
 

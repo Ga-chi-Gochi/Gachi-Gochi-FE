@@ -1,10 +1,6 @@
 import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
-import {
-  useMemo,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 
 import { GachiHud, type BakedMenuKey } from '@/components/gachi-ui';
@@ -17,6 +13,7 @@ import { FeatureHelpButton } from '@/components/tutorial/feature-help';
 import { getCreatureXpRatio, getOverallXpRatio } from '@/constants/growth';
 import { useResponsive } from '@/hooks/use-responsive';
 import { snapArt } from '@/lib/pixel-snap';
+import { playSound } from '@/lib/sound';
 
 const SHOP_ROUTE = '/(tabs)/shop' as Href;
 const COLLECTION_ROUTE = '/collection' as Href;
@@ -27,15 +24,14 @@ const LEVEL_BAR_WIDTH = 200;
 const LEVEL_BAR_ART = 1024;
 const LEVEL_BAR_ASPECT = 1024 / 256;
 const LEVEL_SEGMENT_LEFTS = [
-  24, 72, 120, 168, 216, 272, 320, 368, 416, 464, 520, 568, 616, 664, 712, 768,
-  816, 864, 912, 960,
+  24, 72, 120, 168, 216, 272, 320, 368, 416, 464, 520, 568, 616, 664, 712, 768, 816, 864, 912, 960,
 ];
 const LEVEL_SEGMENT = { width: 40, top: 16, height: 96, bleed: 4 };
 const LEVEL_BOX = { left: 24, top: 136, width: 316, height: 88 };
 const LEVEL_TEXT_LEFT = 32;
-const LEVEL_EMPTY_COLOR = "#816e50";
+const LEVEL_EMPTY_COLOR = '#816e50';
 /** HUD 글자 색 — 경험치 바 테두리와 어울리는 진한 갈색 */
-const HUD_INK = "#4A3A28";
+const HUD_INK = '#4A3A28';
 const LEVEL_COIN_SIZE = 16;
 const MENU_ART_PIXELS = 32;
 const MENU_SIDE_GAP = 5;
@@ -90,9 +86,14 @@ export function HomeTopIcons({
   const slot = scale(iconSize);
   const menuArt = snapArt(slot, MENU_ART_PIXELS);
 
-  const toggleMenu = () => setMenuOpen((open) => !open);
+  const toggleMenu = () => {
+    // 메뉴는 클릭 소리 (나침반만 뽀잉 열고 닫기 짝)
+    playSound('ui-tap');
+    setMenuOpen((open) => !open);
+  };
 
   const pick = (key: BakedMenuKey) => {
+    playSound('ui-tap');
     onSelect(key);
     setMenuOpen(false);
   };
@@ -141,31 +142,58 @@ export function HomeTopIcons({
           accessibilityState={{ expanded: menuOpen }}
           onPress={toggleMenu}
           hitSlop={4}
-          style={({ pressed }) => ({ width: slot, height: slot, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
+          style={({ pressed }) => ({
+            width: slot,
+            height: slot,
+            alignItems: 'center',
+            justifyContent: 'center',
+            opacity: pressed ? 0.75 : 1,
+          })}>
           <PixelAligned>
             <Image
-              source={menuOpen ? require('@/assets/ui/buttons/btn-square-close.png') : require('@/assets/ui/buttons/btn-square-menu.png')} style={{ width: menuArt, height: menuArt, ...crispStyle }} contentFit="fill" />
+              source={
+                menuOpen
+                  ? require('@/assets/ui/buttons/btn-square-close.png')
+                  : require('@/assets/ui/buttons/btn-square-menu.png')
+              }
+              style={{ width: menuArt, height: menuArt, ...crispStyle }}
+              contentFit="fill"
+            />
           </PixelAligned>
         </Pressable>
         <View style={{ gap: scale(iconGap) }}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="상점"
-            onPress={() => router.navigate(SHOP_ROUTE)}
+            onPress={() => {
+              playSound('ui-tap');
+              router.navigate(SHOP_ROUTE);
+            }}
             hitSlop={4}
             style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}>
             <PixelAligned>
-              <Image source={require('@/assets/pixel/icon-shop.png')} style={{ width: slot, height: slot }} contentFit="contain" />
+              <Image
+                source={require('@/assets/pixel/icon-shop.png')}
+                style={{ width: slot, height: slot }}
+                contentFit="contain"
+              />
             </PixelAligned>
           </Pressable>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="도감"
-            onPress={() => router.push(COLLECTION_ROUTE)}
+            onPress={() => {
+              playSound('ui-tap');
+              router.push(COLLECTION_ROUTE);
+            }}
             hitSlop={4}
             style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}>
             <PixelAligned>
-              <Image source={require('@/assets/pixel/icon-book.png')} style={{ width: slot, height: slot }} contentFit="contain" />
+              <Image
+                source={require('@/assets/pixel/icon-book.png')}
+                style={{ width: slot, height: slot }}
+                contentFit="contain"
+              />
             </PixelAligned>
           </Pressable>
           {onHelp ? <FeatureHelpButton size={iconSize} onPress={onHelp} /> : null}
@@ -208,18 +236,17 @@ export function HomeLevelBar() {
           max: 100,
           now: Math.round(ratio * 100),
         }}
-        style={{ width: barWidth, height: barHeight }}
-      >
+        style={{ width: barWidth, height: barHeight }}>
         <Image
-          source={require("@/assets/pixel/xp-bar-level.png")}
-          style={{ position: "absolute", width: barWidth, height: barHeight }}
+          source={require('@/assets/pixel/xp-bar-level.png')}
+          style={{ position: 'absolute', width: barWidth, height: barHeight }}
           contentFit="fill"
         />
         {LEVEL_SEGMENT_LEFTS.slice(filled).map((left) => (
           <View
             key={left}
             style={{
-              position: "absolute",
+              position: 'absolute',
               left: (left - LEVEL_SEGMENT.bleed) * k,
               top: LEVEL_SEGMENT.top * k,
               width: (LEVEL_SEGMENT.width + LEVEL_SEGMENT.bleed * 2) * k,
@@ -230,18 +257,17 @@ export function HomeLevelBar() {
         ))}
         <View
           style={{
-            position: "absolute",
+            position: 'absolute',
             left: LEVEL_BOX.left * k,
             top: LEVEL_BOX.top * k,
             width: LEVEL_BOX.width * k,
             height: LEVEL_BOX.height * k,
             // Lv 는 칸 왼쪽에 붙인다 (칸 안 왼쪽 여백 = 그림 32px)
-            alignItems: "flex-start",
-            justifyContent: "center",
+            alignItems: 'flex-start',
+            justifyContent: 'center',
             paddingLeft: LEVEL_TEXT_LEFT * k,
-          }}
-        >
-          <View style={{ flexDirection: "row", alignItems: "baseline" }}>
+          }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
             {/* 앱 글꼴(갈무리)로 통일. 예전 PixelText 는 다른 글꼴이라 HUD 에서 튀었다 */}
             <GalmuriText size={9} color={HUD_INK} style={{ fontFamily: galmuri.bold }}>
               Lv.
@@ -255,10 +281,9 @@ export function HomeLevelBar() {
       <View
         accessible
         accessibilityLabel={`귤 ${coins}개`}
-        style={{ flexDirection: "row", alignItems: "center", gap: scale(4) }}
-      >
+        style={{ flexDirection: 'row', alignItems: 'center', gap: scale(4) }}>
         <Image
-          source={require("@/assets/pixel/icon-tangerine.png")}
+          source={require('@/assets/pixel/icon-tangerine.png')}
           style={{
             width: scale(LEVEL_COIN_SIZE),
             height: scale(LEVEL_COIN_SIZE),

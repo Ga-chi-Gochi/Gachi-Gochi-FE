@@ -48,19 +48,22 @@ export function NineSliceImage({ source, art, inset: insetProp, unit, width, hei
   );
 
   if (slices) {
+    // 띠를 맞붙여 놓으면 경계가 기기 픽셀 사이에 걸릴 때 뒤가 비쳐 가는 선(이음새)이 생긴다.
+    // 그래서 페인트 겹쳐 칠하듯: 각 띠를 영역 끝까지 칠하고 다음 띠가 그 위를 덮는다.
+    // 변 띠·가운데는 모서리 밑으로 그림 1px(o)씩 더 들어가, 모서리 그림과 사이에도 틈이 안 남는다.
+    const o = Math.max(snap(unit), 1 / ratio);
     const stripes = (list: WireSlices['top'], horizontal: boolean) => {
       let at = 0;
       return list.map(([color, px], index) => {
         const start = snap(at * unit);
         at += px;
-        const size = snap(at * unit) - start;
         return (
           <View
             key={index}
             style={
               horizontal
-                ? { position: 'absolute', top: start, left: 0, right: 0, height: size, backgroundColor: color }
-                : { position: 'absolute', left: start, top: 0, bottom: 0, width: size, backgroundColor: color }
+                ? { position: 'absolute', top: start, left: 0, right: 0, bottom: 0, backgroundColor: color }
+                : { position: 'absolute', left: start, top: 0, bottom: 0, right: 0, backgroundColor: color }
             }
           />
         );
@@ -70,17 +73,17 @@ export function NineSliceImage({ source, art, inset: insetProp, unit, width, hei
     const midH = y2 - corner;
     return (
       <View style={[{ width: W, height: H }, style]}>
-        <View pointerEvents="none" style={{ position: 'absolute', left: corner, top: corner, width: midW, height: midH, backgroundColor: slices.center }} />
-        <View pointerEvents="none" style={{ position: 'absolute', left: corner, top: 0, width: midW, height: corner }}>
+        <View pointerEvents="none" style={{ position: 'absolute', left: corner - o, top: corner - o, width: midW + o * 2, height: midH + o * 2, backgroundColor: slices.center }} />
+        <View pointerEvents="none" style={{ position: 'absolute', left: corner - o, top: 0, width: midW + o * 2, height: corner }}>
           {stripes(slices.top, true)}
         </View>
-        <View pointerEvents="none" style={{ position: 'absolute', left: corner, top: y2, width: midW, height: corner }}>
+        <View pointerEvents="none" style={{ position: 'absolute', left: corner - o, top: y2, width: midW + o * 2, height: H - y2 }}>
           {stripes(slices.bottom, true)}
         </View>
-        <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: corner, width: corner, height: midH }}>
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: corner - o, width: corner, height: midH + o * 2 }}>
           {stripes(slices.left, false)}
         </View>
-        <View pointerEvents="none" style={{ position: 'absolute', left: x2, top: corner, width: corner, height: midH }}>
+        <View pointerEvents="none" style={{ position: 'absolute', left: x2, top: corner - o, width: W - x2, height: midH + o * 2 }}>
           {stripes(slices.right, false)}
         </View>
         {cornerPiece('tl', 0, 0, 0, 0)}

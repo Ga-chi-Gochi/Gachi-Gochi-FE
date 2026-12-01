@@ -11,6 +11,8 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarStyle: { display: 'none' },
+        // 섬 ↔ 상점: 페이지가 바뀌는 느낌 대신 짧게 겹쳐 페이드
+        animation: 'fade',
       }}>
       <Tabs.Screen name="island" options={{ title: '섬' }} />
       <Tabs.Screen name="index" options={{ href: null }} />

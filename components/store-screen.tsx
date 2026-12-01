@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ScreenEnter } from '@/components/screen-enter';
 import { AssetImageButton } from '@/components/gachi-ui/asset-image-button';
 import { GalmuriText } from '@/components/gachi-ui/galmuri-text';
 import { usePlayState } from '@/components/play-state';
@@ -25,6 +26,8 @@ import {
 } from '@/constants/store-items';
 import { wearSlotOf } from '@/constants/wear-slots';
 import { useResponsive } from '@/hooks/use-responsive';
+import { shakeCoins } from '@/lib/coin-shake';
+import { playSound } from '@/lib/sound';
 
 const crispStyle = Platform.OS === 'web' ? ({ imageRendering: 'pixelated' } as const) : undefined;
 const EGG_FACE_BLOCKED = '알이 깨어나면 살 수 있수다';
@@ -33,7 +36,8 @@ const EGG_FACE_NOTE = '알은 아직 눈이 없어서, 깨어나면 보여요.';
 export function StoreScreen() {
   const { scale, width } = useResponsive();
   const insets = useSafeAreaInsets();
-  const { coins, owned, buy, equipped, equip, unequip, growthStage, placed, placeDecor, moveDecor, removeDecor } = usePlayState();
+  const { coins, owned, buy, equipped, equip, unequip, growthStage, placed, placeDecor, moveDecor, removeDecor } =
+    usePlayState();
   const { place, at } = useLocalSearchParams<{ place?: string; at?: string }>();
   const [handledPlace, setHandledPlace] = useState<string | null>(null);
   const [tab, setTab] = useState<StoreTab>('character');
@@ -70,7 +74,10 @@ export function StoreScreen() {
   };
 
   const placeHere = (itemId: string, cell: IslandCell) => {
-    const ok = placed.some((entry) => entry.itemId === itemId) ? moveDecor(itemId, cell.x, cell.y) : placeDecor(itemId, cell.x, cell.y);
+    const ok = placed.some((entry) => entry.itemId === itemId)
+      ? moveDecor(itemId, cell.x, cell.y)
+      : placeDecor(itemId, cell.x, cell.y);
+    playSound(ok ? 'place-drop' : 'place-invalid');
     if (!ok) {
       setPopup({ title: '거긴 못 놓수다', message: '다른 칸을 골라 봅서.' });
       return;
@@ -123,12 +130,15 @@ export function StoreScreen() {
       return;
     }
     const ok = buy(product.id, product.price);
+    playSound(ok ? 'shop-buy' : 'shop-short');
     if (!ok) {
       setPopup(
         owned.includes(product.id)
           ? { title: '이미 이수다', message: '벌써 가진 물건이우다.' }
           : { title: '귤이 모자라우다', message: `귤 ${product.price - coins}개 더 모아 옵서.` },
       );
+      // 귤이 모자라면 위 귤 칸을 흔들어 보여 준다 (스타듀: 돈 표시창 흔들림)
+      if (!owned.includes(product.id)) shakeCoins();
       return;
     }
     setSheetOpen(false);
@@ -167,99 +177,114 @@ export function StoreScreen() {
   const placeTarget = tab === 'island' && selected?.kind === 'item' && selectedOwned ? selected : null;
 
   return (
-    <View style={{ flex: 1, backgroundColor: storeWire.cream, paddingTop: insets.top }}>
-      <StoreHeader />
+    <ScreenEnter style={{ backgroundColor: storeWire.cream }}>
+      <View style={{ flex: 1, backgroundColor: storeWire.cream, paddingTop: insets.top }}>
+        <StoreHeader />
 
-      <StorePreview
-        tab={previewTab}
-        selectedItemId={selected?.kind === 'item' && !(selected.tab === 'character' && selectedOwned) ? selected.id : null}
-        layout={layout}
-        placingItemId={placingId}
-        onPlace={placeHere}
-        onCancelPlace={() => setPlacingId(null)}
-        onMove={beginPlace}
-        onRemove={removeHere}
-      />
-
-      {/* 와이어프레임 폴더 탭 (글자가 박힌 탭 그림) + 밑줄 */}
-      <View style={{ marginTop: scale(16) }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'center' }}>
-          {STORE_TABS.map((item) => {
-            const active = item.id === tab;
-            return (
-              <Pressable
-                key={item.id}
-                accessibilityRole="tab"
-                accessibilityLabel={item.label}
-                accessibilityState={{ selected: active }}
-                onPress={() => changeTab(item.id)}>
-                <Image
-                  source={active ? tabArt[item.id].on : tabArt[item.id].off}
-                  style={{ width: tabW, height: tabW * (36 / 128), ...crispStyle }}
-                  contentFit="fill"
-                />
-              </Pressable>
-            );
-          })}
-        </View>
-        <View style={{ height: scale(2), backgroundColor: storeWire.line }} />
-      </View>
-
-      <View style={{ flex: 1 }}>
-        <StoreGrid
-          products={products}
-          selectedId={selectedId}
-          ownedIds={owned}
-          equippedIds={equippedIds}
-          dimmedIds={isEgg ? products.filter((product) => wearSlotOf(product.id) === 'face').map((product) => product.id) : []}
-          dimmedLabel="깨어나면"
-          onSelect={selectProduct}
-          footer={tab === 'coin' ? <CoinInfo /> : null}
+        <StorePreview
+          tab={previewTab}
+          selectedItemId={
+            selected?.kind === 'item' && !(selected.tab === 'character' && selectedOwned) ? selected.id : null
+          }
+          layout={layout}
+          placingItemId={placingId}
+          onPlace={placeHere}
+          onCancelPlace={() => setPlacingId(null)}
+          onMove={beginPlace}
+          onRemove={removeHere}
         />
-      </View>
 
-      {/* 섬 꾸미기(D19): 아래 고정 줄에 '설치허게'. 가진 장식을 고르면 눌린다 (칸 고르는 중엔 배치 줄이 대신 뜸) */}
-      {tab === 'island' && !placingId ? (
-        <View
-          style={{
-            borderTopWidth: scale(2),
-            borderTopColor: storeWire.line,
-            backgroundColor: '#F0E0C0',
-            alignItems: 'center',
-            paddingTop: scale(18),
-            paddingBottom: Math.max(insets.bottom, scale(18)),
-          }}>
-          <AssetImageButton
-            source={uiButtons.greenPlace}
-            label="설치허게"
-            width={136}
-            height={40}
-            disabled={!placeTarget}
-            onPress={() => {
-              if (!placeTarget) {
-                return;
-              }
-              // 상점 미리보기 안에서 바로 칸을 골라 놓는다 (#51 섬 배치)
-              beginPlace(placeTarget.id);
-            }}
+        {/* 와이어프레임 폴더 탭 (글자가 박힌 탭 그림) + 밑줄 */}
+        <View style={{ marginTop: scale(16) }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'center' }}>
+            {STORE_TABS.map((item) => {
+              const active = item.id === tab;
+              return (
+                <Pressable
+                  key={item.id}
+                  accessibilityRole="tab"
+                  accessibilityLabel={item.label}
+                  accessibilityState={{ selected: active }}
+                  onPress={() => {
+                    playSound('ui-tap');
+                    changeTab(item.id);
+                  }}>
+                  <Image
+                    source={active ? tabArt[item.id].on : tabArt[item.id].off}
+                    style={{ width: tabW, height: tabW * (36 / 128), ...crispStyle }}
+                    contentFit="fill"
+                  />
+                </Pressable>
+              );
+            })}
+          </View>
+          <View style={{ height: scale(2), backgroundColor: storeWire.line }} />
+        </View>
+
+        <View style={{ flex: 1 }}>
+          <StoreGrid
+            products={products}
+            selectedId={selectedId}
+            ownedIds={owned}
+            equippedIds={equippedIds}
+            dimmedIds={
+              isEgg ? products.filter((product) => wearSlotOf(product.id) === 'face').map((product) => product.id) : []
+            }
+            dimmedLabel="깨어나면"
+            onSelect={selectProduct}
+            footer={tab === 'coin' ? <CoinInfo /> : null}
           />
         </View>
-      ) : null}
 
-      <StoreDetailSheet
-        product={sheetOpen ? selected : null}
-        owned={selectedOwned}
-        wear={selectedWear}
-        place={selectedOwned && selected?.tab === 'island' ? (layout.some((entry) => entry.itemId === selected.id) ? 'move' : 'place') : null}
-        onPlace={(product) => beginPlace(product.id)}
-        blockedLabel={blockedLabel}
-        note={note}
-        onClose={() => setSheetOpen(false)}
-        onPurchase={purchase}
-        onWear={toggleWear}
-      />
-      <StorePopup content={popup} onClose={() => setPopup(null)} />
-    </View>
+        {/* 섬 꾸미기(D19): 아래 고정 줄에 '설치허게'. 가진 장식을 고르면 눌린다 (칸 고르는 중엔 배치 줄이 대신 뜸) */}
+        {tab === 'island' && !placingId ? (
+          <View
+            style={{
+              borderTopWidth: scale(2),
+              borderTopColor: storeWire.line,
+              backgroundColor: '#F0E0C0',
+              alignItems: 'center',
+              paddingTop: scale(18),
+              paddingBottom: Math.max(insets.bottom, scale(18)),
+            }}>
+            <AssetImageButton
+              source={uiButtons.greenPlace}
+              label="설치허게"
+              width={136}
+              height={40}
+              disabled={!placeTarget}
+              onPress={() => {
+                if (!placeTarget) {
+                  return;
+                }
+                // 상점 미리보기 안에서 바로 칸을 골라 놓는다 (#51 섬 배치)
+                beginPlace(placeTarget.id);
+              }}
+            />
+          </View>
+        ) : null}
+
+        <StoreDetailSheet
+          product={sheetOpen ? selected : null}
+          owned={selectedOwned}
+          wear={selectedWear}
+          place={
+            selectedOwned && selected?.tab === 'island'
+              ? layout.some((entry) => entry.itemId === selected.id)
+                ? 'move'
+                : 'place'
+              : null
+          }
+          onPlace={(product) => beginPlace(product.id)}
+          blockedLabel={blockedLabel}
+          note={note}
+          onClose={() => setSheetOpen(false)}
+          onPurchase={purchase}
+          onWear={toggleWear}
+        />
+        <StorePopup content={popup} onClose={() => setPopup(null)} />
+      </View>
+    </ScreenEnter>
   );
 }
 

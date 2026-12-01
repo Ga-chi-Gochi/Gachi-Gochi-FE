@@ -6,6 +6,7 @@ import { WalkButton } from '@/components/walking/walk-wide-button';
 import { COLLECTION_TEXT } from '@/constants/collection';
 import { pixel } from '@/constants/pixel-theme';
 import { useResponsive } from '@/hooks/use-responsive';
+import { playSound } from '@/lib/sound';
 
 export function CollectionHelpModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { scale } = useResponsive();
@@ -15,7 +16,10 @@ export function CollectionHelpModal({ visible, onClose }: { visible: boolean; on
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: scale(24) }}>
         <Pressable
           accessibilityLabel="닫기"
-          onPress={onClose}
+          onPress={() => {
+            playSound('ui-back');
+            onClose();
+          }}
           style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: walkColor.dim }}
         />
         <View

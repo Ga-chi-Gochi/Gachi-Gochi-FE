@@ -3,24 +3,35 @@ import { type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 
 import { GalmuriText } from '@/components/gachi-ui/galmuri-text';
+import { KitCard } from '@/components/gachi-ui/wire-kit';
 import { StoreProductArt } from '@/components/store-product-image';
 import { storeWire } from '@/components/store-wire';
 import type { StoreProduct } from '@/constants/store-items';
 import { uiWire } from '@/constants/ui-assets';
 import { useResponsive } from '@/hooks/use-responsive';
-import { snapWireUnit } from '@/lib/pixel-snap';
+import { playSound } from '@/lib/sound';
 
 const COLUMNS = 3;
 /** 와이어프레임 카드(112×132): 그림칸 가운데 y55, 이름칸 가운데 y113. 가격은 카드 밑 가운데 */
-const CARD = { width: 112, height: 132, gap: 14, art: 64, artTop: 23, nameTop: 104, nameHeight: 18, priceHeight: 30, rowGap: 10 };
+const CARD = {
+  width: 112,
+  height: 132,
+  gap: 14,
+  art: 64,
+  artTop: 23,
+  nameTop: 104,
+  nameHeight: 18,
+  priceHeight: 30,
+  rowGap: 10,
+};
 const DIM_OPACITY = 0.45;
 const crispStyle = Platform.OS === 'web' ? ({ imageRendering: 'pixelated' } as const) : undefined;
 
 /** 화면 폭에 맞춘 카드 배율 (393pt 화면에서 1) */
 export function useStoreUnit() {
   const { factor, width } = useResponsive();
-  // 도트 한 칸이 기기 픽셀 정수배가 되게 맞춘다 (안 그러면 카드 테두리가 들쭉날쭉 깨진다)
-  return snapWireUnit(Math.min(factor, width / 393));
+  // 카드 크기는 디자인 배율 그대로 (도트 테두리 두께는 KitCard 가 기기 픽셀에 맞춘다)
+  return Math.min(factor, width / 393);
 }
 
 export function StoreGrid({
@@ -60,8 +71,12 @@ export function StoreGrid({
 
   return (
     // 스크롤 막대를 숨긴다: 웹에서 막대가 폭을 먹으면 칸이 위 미리보기·탭보다 왼쪽으로 치우친다
-    <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center', paddingTop: 16 * u, paddingBottom: 24 * u, gap: 16 * u }}>
-      <View style={{ width: rowWidth, flexDirection: 'row', flexWrap: 'wrap', columnGap: gap, rowGap: CARD.rowGap * u }}>
+    <ScrollView
+      style={{ flex: 1 }}
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={{ alignItems: 'center', paddingTop: 16 * u, paddingBottom: 24 * u, gap: 16 * u }}>
+      <View
+        style={{ width: rowWidth, flexDirection: 'row', flexWrap: 'wrap', columnGap: gap, rowGap: CARD.rowGap * u }}>
         {products.map((product) => {
           const selected = product.id === selectedId;
           const has = product.kind === 'item' && ownedIds.includes(product.id);
@@ -73,33 +88,26 @@ export function StoreGrid({
               accessibilityRole="button"
               accessibilityState={{ selected }}
               accessibilityLabel={`${product.name}, ${product.priceLabel}${worn ? ', 착용 중' : has ? ', 보유 중' : ''}`}
-              onPress={() => onSelect(product)}
+              onPress={() => {
+                playSound('ui-tap');
+                onSelect(product);
+              }}
               style={({ pressed }) => ({ width: cardW, opacity: pressed ? 0.85 : 1 })}>
-              <View style={{ width: cardW, height: CARD.height * u }}>
-                <Image
-                  source={selected ? uiWire.cardProductSelected : uiWire.cardProduct}
-                  style={{ position: 'absolute', width: cardW, height: CARD.height * u, ...crispStyle }}
-                  contentFit="fill"
-                />
-                <View
-                  style={{
-                    position: 'absolute',
-                    left: 0,
-                    right: 0,
-                    top: CARD.artTop * u,
-                    height: CARD.art * u,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    opacity: dimmed ? DIM_OPACITY : 1,
-                  }}>
-                  <StoreProductArt product={product} size={CARD.art * u} />
-                </View>
-                <View style={{ position: 'absolute', left: 4 * u, right: 4 * u, top: CARD.nameTop * u, height: CARD.nameHeight * u, justifyContent: 'center' }}>
+              <KitCard
+                width={cardW}
+                height={CARD.height * u}
+                selected={selected}
+                picture={
+                  <View style={{ opacity: dimmed ? DIM_OPACITY : 1 }}>
+                    <StoreProductArt product={product} size={CARD.art * u} />
+                  </View>
+                }
+                name={
                   <GalmuriText size={11} center numberOfLines={1} color={dimmed ? storeWire.sub : storeWire.ink}>
                     {product.name}
                   </GalmuriText>
-                </View>
-              </View>
+                }
+              />
               <View style={{ height: CARD.priceHeight * u, alignItems: 'center', justifyContent: 'center' }}>
                 {dimmed && !worn ? (
                   <GalmuriText size={10} color={storeWire.sub} center>
@@ -133,7 +141,10 @@ function StoreWirePrice({ product }: { product: StoreProduct }) {
     );
   }
   return (
-    <View accessible accessibilityLabel={product.priceLabel} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 * u }}>
+    <View
+      accessible
+      accessibilityLabel={product.priceLabel}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 4 * u }}>
       <Image source={uiWire.coinS} style={{ width: 18 * u, height: 20 * u, ...crispStyle }} contentFit="fill" />
       <GalmuriText size={12}>{product.price}</GalmuriText>
     </View>

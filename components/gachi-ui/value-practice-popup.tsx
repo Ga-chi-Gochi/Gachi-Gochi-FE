@@ -115,10 +115,10 @@ export function ValuePracticePopup({ open, onClose, onStart, tour = null }: Valu
   const tourHint =
     tour && tourPhase === 'pick'
       ? tour.kind === 'plogging'
-        ? '봉그깅을 눌러 보세요'
+        ? '봉그깅을 눌러봅서양'
         : '걷기를 눌러 보세요'
       : tour
-        ? '시작허게를 눌러 보세요'
+        ? '시작허게를 눌러봅서'
         : undefined;
 
   return (

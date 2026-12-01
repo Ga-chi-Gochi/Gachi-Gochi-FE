@@ -21,6 +21,7 @@ import {
 import { recognitionErrorMessage, recognizeTrash } from '@/lib/bongging-recognition';
 import { localFailureVerification, toBonggingVerification, type BonggingVerification } from '@/lib/bongging-reward';
 import { goIslandHome } from '@/lib/go-island-home';
+import { playSound } from '@/lib/sound';
 
 const pixelImageStyle = Platform.OS === 'web' ? ({ imageRendering: 'pixelated' } as const) : undefined;
 const CREAM_BG = gachiUi.cream;
@@ -105,12 +106,14 @@ export default function RecognizeScreen() {
       if ('error' in outcome) {
         recognition.current = null;
         setAnalysisError(recognitionErrorMessage(outcome.error));
+        playSound('ui-error');
         setPhase('failure');
         return;
       }
       const next = outcome.verification;
       if (next.status === 'failure') {
         setVerification(next);
+        playSound('ui-error');
         setPhase('failure');
         return;
       }

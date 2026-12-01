@@ -10,6 +10,7 @@ import { gachiUi, galmuri } from '@/constants/gachi-ui';
 import { getGrowthRevealCopy, type GrowthStage } from '@/constants/growth';
 import { pixel } from '@/constants/pixel-theme';
 import { useResponsive } from '@/hooks/use-responsive';
+import { playSound } from '@/lib/sound';
 
 const PANEL = { width: 320, side: 24, gap: 10, sprite: 96 };
 const COPY: Record<number, { title: string; body: string }> = {
@@ -30,6 +31,10 @@ export function GrowthReveal({ from, to, onDone }: GrowthRevealProps) {
   const motion = growthMotionKind(from.level, to.level);
   const [played, setPlayed] = useState(!motion);
   const panelWidth = Math.min(scale(PANEL.width), width - scale(PANEL.side) * 2);
+
+  useEffect(() => {
+    playSound('bird-grow');
+  }, []);
 
   useEffect(() => {
     if (motion) return;

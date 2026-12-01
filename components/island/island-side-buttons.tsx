@@ -66,7 +66,8 @@ export function IslandSideButtons({ ashBottom = 0 }: IslandSideButtonsProps) {
         position: 'absolute',
         left: scale(12),
         bottom: insets.bottom + scale(12),
-        width: scale(148),
+        // 테스트 버튼 글자가 작은 폰(360)에서 두 줄로 꺾이지 않게 조금 넓게
+        width: scale(168),
         gap: scale(8),
         zIndex: 45,
         opacity: 1 - ashBottom,

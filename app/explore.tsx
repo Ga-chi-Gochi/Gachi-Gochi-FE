@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AssetImageButton } from '@/components/gachi-ui/asset-image-button';
 import { GalmuriText } from '@/components/gachi-ui/galmuri-text';
+import { KitCard } from '@/components/gachi-ui/wire-kit';
 import { GachiButton } from '@/components/gachi-ui/gachi-button';
 import type { SpotlightHole } from '@/components/guide/guide-spotlight';
 import { ExploreEggReward } from '@/components/island/explore-egg-reward';
@@ -35,6 +36,7 @@ import { useResponsive } from '@/hooks/use-responsive';
 import { useWireUnit } from '@/hooks/use-wire-unit';
 import { saveExploreIntroSeen, saveExploreRewardIntroSeen } from '@/lib/explore-intro-state';
 import { goIslandHome } from '@/lib/go-island-home';
+import { playSound } from '@/lib/sound';
 
 type ViewNode = ComponentRef<typeof View>;
 
@@ -87,7 +89,15 @@ function characterKindName(id: ExploreCharacterId, name: string) {
 }
 
 /** 와이어프레임 작은 글자 버튼(btn-text-small 108×28) */
-function WireSmallButton({ label, disabled = false, onPress }: { label: string; disabled?: boolean; onPress: () => void }) {
+function WireSmallButton({
+  label,
+  disabled = false,
+  onPress,
+}: {
+  label: string;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
   const { scale } = useResponsive();
   const u = useWireUnit();
   return (
@@ -96,9 +106,16 @@ function WireSmallButton({ label, disabled = false, onPress }: { label: string; 
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
       disabled={disabled}
-      onPress={onPress}
+      onPress={() => {
+        playSound('ui-tap');
+        onPress();
+      }}
       style={({ pressed }) => ({ width: 108 * u, height: 28 * u, opacity: pressed ? 0.8 : 1 })}>
-      <Image source={uiWire.btnTextSmall} style={{ position: 'absolute', width: 108 * u, height: 28 * u, ...pixelImageStyle }} contentFit="fill" />
+      <Image
+        source={uiWire.btnTextSmall}
+        style={{ position: 'absolute', width: 108 * u, height: 28 * u, ...pixelImageStyle }}
+        contentFit="fill"
+      />
       <View style={{ flex: 1, justifyContent: 'center', paddingBottom: scale(2) }}>
         <GalmuriText size={11} center>
           {label}
@@ -151,12 +168,9 @@ export default function ExploreScreen() {
   const [claimHole, setClaimHole] = useState<SpotlightHole | null>(null);
   const exploreTour =
     tutorialScope === 'explore' &&
-    (tutorialStep === 'explore-course' ||
-      tutorialStep === 'explore-character' ||
-      tutorialStep === 'explore-send');
+    (tutorialStep === 'explore-course' || tutorialStep === 'explore-character' || tutorialStep === 'explore-send');
   const exploreRewardTour =
-    tutorialScope === 'explore' &&
-    (tutorialStep === 'explore-reward' || tutorialStep === 'explore-reward-button');
+    tutorialScope === 'explore' && (tutorialStep === 'explore-reward' || tutorialStep === 'explore-reward-button');
   const tourLeaveRef = useRef({
     scope: tutorialScope,
     step: tutorialStep,
@@ -167,6 +181,15 @@ export default function ExploreScreen() {
     tourLeaveRef.current = { scope: tutorialScope, step: tutorialStep, skip: skipTutorial };
   }, [skipTutorial, tutorialScope, tutorialStep]);
 
+  // 섬으로 나가기는 한 번만. 보내기 직후 '탐험 중이면 섬으로' effect 와 보내기 버튼이 같이 뒤로 가면
+  // 두 번 뒤로 가서 섬까지 닫히고 시작 화면(/welcome)으로 튕겼다.
+  const leavingRef = useRef(false);
+  const leaveOnce = useCallback(() => {
+    if (leavingRef.current) return;
+    leavingRef.current = true;
+    leaveExplore();
+  }, []);
+
   const finishExploreTour = useCallback(() => {
     void saveExploreIntroSeen();
     skipTutorial();
@@ -174,6 +197,7 @@ export default function ExploreScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      leavingRef.current = false;
       void syncExplore();
       return () => {
         // 탐험 화면을 나가면(뒤로가기) 화면 안 튜토리얼도 종료
@@ -212,15 +236,9 @@ export default function ExploreScreen() {
     return () => cancelAnimationFrame(id);
   }, [exploreRewardTour, exploreTour, scale, tutorialStep, step, hasExploreReward]);
 
-  const selectedCourse = useMemo(
-    () => getExploreCourse(selectedCourseId),
-    [selectedCourseId],
-  );
+  const selectedCourse = useMemo(() => getExploreCourse(selectedCourseId), [selectedCourseId]);
 
-  const selectedCharacter = useMemo(
-    () => getExploreCharacter(selectedCharacterId),
-    [selectedCharacterId],
-  );
+  const selectedCharacter = useMemo(() => getExploreCharacter(selectedCharacterId), [selectedCharacterId]);
 
   const activeName = useMemo(() => {
     const id = hasExploreReward ? pendingExploreGochiId : selectedCharacterId;
@@ -230,21 +248,15 @@ export default function ExploreScreen() {
   // 탐험 중 현황 페이지는 없앰 — 들어오면 섬으로 돌려보낸다
   useEffect(() => {
     if (isExploring && !hasExploreReward && !suppressStatus) {
-      leaveExplore();
+      leaveOnce();
     }
-  }, [hasExploreReward, isExploring, suppressStatus]);
+  }, [hasExploreReward, isExploring, leaveOnce, suppressStatus]);
 
   /** 보유한 고치 종류만 — 레벨로 young/adult를 같이 열지 않음 */
-  const ownedCharacterIds = useMemo(
-    () => ownedExploreCharacterIds(growthStage.level),
-    [growthStage.level],
-  );
+  const ownedCharacterIds = useMemo(() => ownedExploreCharacterIds(growthStage.level), [growthStage.level]);
 
   const ownedCharacters = useMemo(
-    () =>
-      EXPLORE_CHARACTERS.filter(
-        (entry) => entry.id !== 'egg' && ownedCharacterIds.includes(entry.id),
-      ),
+    () => EXPLORE_CHARACTERS.filter((entry) => entry.id !== 'egg' && ownedCharacterIds.includes(entry.id)),
     [ownedCharacterIds],
   );
 
@@ -277,15 +289,12 @@ export default function ExploreScreen() {
   const onBack = () => {
     if (step === 'character' && !isExploring && !hasExploreReward) {
       setStep('course');
-      if (
-        tutorialScope === 'explore' &&
-        (tutorialStep === 'explore-character' || tutorialStep === 'explore-send')
-      ) {
+      if (tutorialScope === 'explore' && (tutorialStep === 'explore-character' || tutorialStep === 'explore-send')) {
         goTutorial('explore-course');
       }
       return;
     }
-    leaveExplore();
+    leaveOnce();
   };
 
   const canDispatch =
@@ -315,7 +324,7 @@ export default function ExploreScreen() {
           goTutorial('explore-progress');
         }
         setSuppressStatus(true);
-        leaveExplore();
+        leaveOnce();
       }
     } finally {
       setSending(false);
@@ -328,9 +337,7 @@ export default function ExploreScreen() {
     }
     setClaiming(true);
     try {
-      await claimExploreEgg(
-        tutorialScope === 'explore' ? { eggId: EXPLORE_TUTORIAL_EGG_ID } : undefined,
-      );
+      await claimExploreEgg(tutorialScope === 'explore' ? { eggId: EXPLORE_TUTORIAL_EGG_ID } : undefined);
       if (
         tutorialScope === 'explore' &&
         (tutorialStep === 'explore-reward' || tutorialStep === 'explore-reward-button')
@@ -344,7 +351,6 @@ export default function ExploreScreen() {
   };
 
   const padX = scale(16);
-  const wireU = useWireUnit();
   const border = scale(gachiUi.border);
 
   return (
@@ -479,8 +485,7 @@ export default function ExploreScreen() {
                           {course.name}
                         </GalmuriText>
                         <GalmuriText size={11} color={WIRE_SUB}>
-                          {course.hours}시간 · 알 {course.eggChance}% / {course.itemLabel}{' '}
-                          {course.itemChance}%
+                          {course.hours}시간 · 알 {course.eggChance}% / {course.itemLabel} {course.itemChance}%
                         </GalmuriText>
                         <View style={{ flex: 1, alignItems: 'flex-end', justifyContent: 'flex-end' }}>
                           <WireSmallButton label="선택" disabled={disabled} onPress={() => onSelectCourse(course.id)} />
@@ -563,28 +568,31 @@ export default function ExploreScreen() {
                             goTutorial('explore-send');
                           }
                         }}
-                        style={{ width: 112 * wireU, alignItems: 'center', opacity: unlocked ? 1 : 0.45 }}>
+                        style={{ width: scale(112), alignItems: 'center', opacity: unlocked ? 1 : 0.45 }}>
                         {/* 와이어프레임 카드(112×132): 성장 단계가 아니라 캐릭터 종류(귤새·노루…)로 보여 준다 */}
-                        <View style={{ width: 112 * wireU, height: 132 * wireU }}>
-                          <Image
-                            source={selected ? uiWire.cardProductSelected : uiWire.cardProduct}
-                            style={{ position: 'absolute', width: 112 * wireU, height: 132 * wireU, ...pixelImageStyle }}
-                            contentFit="fill"
-                          />
-                          <View style={{ position: 'absolute', left: 0, right: 0, top: scale(23), height: scale(64), alignItems: 'center' }}>
+                        <KitCard
+                          width={scale(112)}
+                          height={scale(132)}
+                          selected={selected}
+                          picture={
                             <Image
                               source={CHARACTER_ART[character.id] ?? character.icon}
                               style={{ width: scale(64), height: scale(64), ...pixelImageStyle }}
                               contentFit="contain"
                             />
-                          </View>
-                          <View style={{ position: 'absolute', left: scale(4), right: scale(4), top: scale(104), height: scale(18), justifyContent: 'center' }}>
+                          }
+                          name={
                             <GalmuriText size={11} center numberOfLines={1}>
                               {characterKindName(character.id, character.name)}
                             </GalmuriText>
-                          </View>
-                        </View>
-                        <GalmuriText size={10} color={WIRE_SUB} center numberOfLines={2} style={{ marginTop: scale(8) }}>
+                          }
+                        />
+                        <GalmuriText
+                          size={10}
+                          color={WIRE_SUB}
+                          center
+                          numberOfLines={2}
+                          style={{ marginTop: scale(8) }}>
                           {lockReason ?? character.detail}
                         </GalmuriText>
                       </Pressable>

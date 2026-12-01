@@ -2,6 +2,7 @@ import { Pressable, Text } from 'react-native';
 
 import { palette } from '@/constants/palette';
 import { useResponsive } from '@/hooks/use-responsive';
+import { playButtonSound } from '@/lib/sound';
 
 type FigButtonProps = {
   label: string;
@@ -17,7 +18,10 @@ export function FigButton({ label, onPress, tone = 'orange' }: FigButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={onPress}
+      onPress={() => {
+        playButtonSound(label);
+        onPress();
+      }}
       style={{
         flex: 1,
         minHeight: scale(58),

@@ -24,6 +24,7 @@ import { ISLAND_HOME } from '@/constants/routes';
 import { useCollectionProgress } from '@/hooks/use-collection-progress';
 import { useResponsive } from '@/hooks/use-responsive';
 import { snapArt } from '@/lib/pixel-snap';
+import { playSound } from '@/lib/sound';
 
 const WIDE_SCREEN_WIDTH = 600;
 const BUTTON_ART_PIXELS = 32;
@@ -82,17 +83,31 @@ export default function CollectionScreen() {
           accessibilityRole="button"
           accessibilityLabel={from === 'store' ? '상점으로 돌아가기' : '섬으로 돌아가기'}
           hitSlop={4}
-          onPress={goBack}
+          onPress={() => {
+            playSound('ui-back');
+            goBack();
+          }}
           style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}>
-          <Image source={require('@/assets/ui/walking/walk-btn-back.png')} style={{ width: button, height: button, ...crispStyle }} contentFit="fill" />
+          <Image
+            source={require('@/assets/ui/walking/walk-btn-back.png')}
+            style={{ width: button, height: button, ...crispStyle }}
+            contentFit="fill"
+          />
         </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="도감 도움말"
           hitSlop={4}
-          onPress={() => setHelpVisible(true)}
+          onPress={() => {
+            playSound('ui-tap');
+            setHelpVisible(true);
+          }}
           style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}>
-          <Image source={require('@/assets/ui/collection/collection-btn-help.png')} style={{ width: button, height: button, ...crispStyle }} contentFit="fill" />
+          <Image
+            source={require('@/assets/ui/collection/collection-btn-help.png')}
+            style={{ width: button, height: button, ...crispStyle }}
+            contentFit="fill"
+          />
         </Pressable>
       </View>
 
@@ -110,7 +125,12 @@ export default function CollectionScreen() {
         keyExtractor={(entry) => String(entry.no)}
         keyboardShouldPersistTaps="handled"
         columnWrapperStyle={{ gap }}
-        contentContainerStyle={{ paddingHorizontal: horizontalPadding, paddingTop: scale(10), paddingBottom: scale(24), gap }}
+        contentContainerStyle={{
+          paddingHorizontal: horizontalPadding,
+          paddingTop: scale(10),
+          paddingBottom: scale(24),
+          gap,
+        }}
         ListEmptyComponent={
           <View style={{ paddingVertical: scale(40) }}>
             <WalkText size={13} color={walkColor.grayText} center>

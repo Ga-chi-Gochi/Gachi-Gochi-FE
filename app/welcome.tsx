@@ -24,7 +24,7 @@ const pixelImageStyle = Platform.OS === 'web' ? ({ imageRendering: 'pixelated' }
 
 /** 와이어프레임 스플래시/웰컴 — 홈과 같은 Phaser 섬(파도)을 배경으로 쓴다 */
 export default function WelcomeScreen() {
-  const { scale } = useResponsive();
+  const { scale, height } = useResponsive();
   const insets = useSafeAreaInsets();
 
   return (
@@ -47,17 +47,18 @@ export default function WelcomeScreen() {
             bottom: 0,
             left: 0,
             zIndex: 2,
-            paddingTop: insets.top,
+            // 와이어프레임(852 높이)에서 로고 윗변이 170 → 화면 높이의 20% 지점
+            paddingTop: Math.max(insets.top + scale(24), height * 0.2),
             paddingBottom: insets.bottom,
             alignItems: 'center',
-            justifyContent: 'center',
-            gap: scale(14),
+            justifyContent: 'flex-start',
+            gap: scale(8),
             paddingHorizontal: scale(24),
           }}>
           {/* 로고는 자체 외곽선이 있고, 부제만 글자 바깥을 얇게 감싼다 */}
           <Image
             source={uiHud.logo}
-            style={{ width: scale(168), height: scale(56), ...pixelImageStyle }}
+            style={{ width: scale(264), height: scale(88), ...pixelImageStyle }}
             contentFit="contain"
             accessibilityLabel="가치고치"
           />
@@ -71,16 +72,16 @@ export default function WelcomeScreen() {
               borderColor: gachiUi.ink,
               borderRadius: scale(6),
             }}>
-            <GalmuriText size={9} color={gachiUi.ink} center>
+            <GalmuriText size={11} color={gachiUi.ink} center>
               제주를 돌보면 섬도 고치도 자라요
             </GalmuriText>
           </View>
-          <View style={{ height: scale(6) }} />
+          <View style={{ height: scale(26) }} />
           <AssetImageButton
             source={uiButtons.greenLogin}
             label="들어가게"
-            width={76}
-            height={22}
+            width={204}
+            height={60}
             onPress={() => {
               if (!AUTH_PAGES_ENABLED) {
                 enterIsland();
@@ -92,8 +93,9 @@ export default function WelcomeScreen() {
           <AssetImageButton
             source={uiButtons.beigeSignup}
             label="회원가입허게"
-            width={100}
-            height={22}
+            width={204}
+            height={44}
+            style={{ marginTop: scale(2) }}
             onPress={() => {
               if (!AUTH_PAGES_ENABLED) {
                 enterIsland();

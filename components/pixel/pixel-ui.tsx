@@ -5,9 +5,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { pixel } from '@/constants/pixel-theme';
 import { useResponsive } from '@/hooks/use-responsive';
 
-export function PixelScreen({ children, sky = true }: { children: ReactNode; sky?: boolean }) {
+/** background 를 주면 그 색으로 깐다 (상점·도감처럼 와이어프레임 크림 바탕) */
+export function PixelScreen({ children, sky = true, background }: { children: ReactNode; sky?: boolean; background?: string }) {
   return (
-    <View style={{ flex: 1, backgroundColor: sky ? pixel.sky : pixel.paper }}>
+    <View style={{ flex: 1, backgroundColor: background ?? (sky ? pixel.sky : pixel.paper) }}>
       {sky ? (
         <View
           pointerEvents="none"

@@ -6,6 +6,8 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 
 import type { SpotlightHole } from '@/components/guide/guide-spotlight';
+import { GalmuriText } from '@/components/gachi-ui/galmuri-text';
+import { WireSoftButton } from '@/components/gachi-ui/wire-kit';
 import { GuideSpeech } from '@/components/guide/guide-controls';
 import type { IslandAsh, IslandCameraState } from '@/components/island/island-game';
 import { PetCreature } from '@/components/island/pet-creature';
@@ -26,6 +28,7 @@ import {
   type IslandZoneId,
 } from '@/constants/island-zones';
 import { EXPLORE_TUTORIAL_EGG_ID } from '@/constants/gochi-eggs';
+import { galmuri } from '@/constants/gachi-ui';
 import { pixel } from '@/constants/pixel-theme';
 import { EXPLORE_ROUTE } from '@/constants/routes';
 import { useResponsive } from '@/hooks/use-responsive';
@@ -271,12 +274,11 @@ export function IslandPlayOverlay({
               zIndex: 8,
             }}>
             <GuideSpeech compact>
-              <PixelText size={11} color={pixel.ink} center>
+              <GalmuriText size={12} center style={{ fontFamily: galmuri.bold }}>
                 찾아왔수다!
-              </PixelText>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="탐험 보상 받기"
+              </GalmuriText>
+              <WireSoftButton
+                label={claiming ? '받는 중…' : '받아 봅서'}
                 disabled={claiming}
                 onPress={() => {
                   if (claiming) {
@@ -301,21 +303,7 @@ export function IslandPlayOverlay({
                     })
                     .finally(() => setClaiming(false));
                 }}
-                style={{
-                  alignSelf: 'center',
-                  minHeight: scale(28),
-                  paddingHorizontal: scale(10),
-                  paddingVertical: scale(6),
-                  backgroundColor: claiming ? pixel.ash : pixel.tangerine,
-                  borderWidth: scale(2),
-                  borderColor: pixel.ink,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}>
-                <PixelText size={11} color={pixel.white} center>
-                  {claiming ? '받는 중…' : '받아 봅서'}
-                </PixelText>
-              </Pressable>
+              />
             </GuideSpeech>
           </View>
         ) : (

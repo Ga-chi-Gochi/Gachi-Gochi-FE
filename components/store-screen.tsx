@@ -1,16 +1,20 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Image } from 'expo-image';
+import { Platform, Pressable, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { PixelScreen, PixelText } from '@/components/pixel/pixel-ui';
+import { AssetImageButton } from '@/components/gachi-ui/asset-image-button';
+import { GalmuriText } from '@/components/gachi-ui/galmuri-text';
 import { usePlayState } from '@/components/play-state';
 import { StoreDetailSheet } from '@/components/store-detail-sheet';
 import { StoreGrid } from '@/components/store-grid';
 import { StoreHeader } from '@/components/store-header';
 import { StorePopup, type StorePopupContent } from '@/components/store-popup';
 import { StorePreview } from '@/components/store-preview';
+import { storeWire } from '@/components/store-wire';
 import type { IslandCell } from '@/constants/island-cells';
-import { pixel } from '@/constants/pixel-theme';
+import { uiButtons, uiTabs } from '@/constants/ui-assets';
 import { wearStageForLevel } from '@/constants/shop-art';
 import {
   getStoreProducts,
@@ -22,11 +26,13 @@ import {
 import { wearSlotOf } from '@/constants/wear-slots';
 import { useResponsive } from '@/hooks/use-responsive';
 
+const crispStyle = Platform.OS === 'web' ? ({ imageRendering: 'pixelated' } as const) : undefined;
 const EGG_FACE_BLOCKED = '알이 깨어나면 살 수 있수다';
 const EGG_FACE_NOTE = '알은 아직 눈이 없어서, 깨어나면 보여요.';
 
 export function StoreScreen() {
-  const { scale } = useResponsive();
+  const { scale, width } = useResponsive();
+  const insets = useSafeAreaInsets();
   const { coins, owned, buy, equipped, equip, unequip, growthStage, placed, placeDecor, moveDecor, removeDecor } = usePlayState();
   const { place, at } = useLocalSearchParams<{ place?: string; at?: string }>();
   const [handledPlace, setHandledPlace] = useState<string | null>(null);
@@ -103,7 +109,7 @@ export function StoreScreen() {
     setPlacingId(null);
     if (next !== 'coin' && next !== previewTab) {
       setPreviewTab(next);
-      }
+    }
   };
 
   const selectProduct = (product: StoreProduct) => {
@@ -152,49 +158,54 @@ export function StoreScreen() {
         : undefined,
     });
   };
+  const tabArt: Record<StoreTab, { on: number; off: number }> = {
+    character: { on: uiTabs.charOn, off: uiTabs.charOff },
+    island: { on: uiTabs.islandOn, off: uiTabs.islandOff },
+    coin: { on: uiTabs.coinOn, off: uiTabs.coinOff },
+  };
+  const tabW = Math.min(scale(128), (width - scale(9)) / STORE_TABS.length);
+  const placeTarget = tab === 'island' && selected?.kind === 'item' && selectedOwned ? selected : null;
+
   return (
-    <PixelScreen sky={false}>
+    <View style={{ flex: 1, backgroundColor: storeWire.cream, paddingTop: insets.top }}>
       <StoreHeader />
 
-      <View style={{ paddingHorizontal: scale(16), gap: scale(10) }}>
-        <StorePreview
-          tab={previewTab}
-          selectedItemId={selected?.kind === 'item' && !(selected.tab === 'character' && selectedOwned) ? selected.id : null}
-          layout={layout}
-          placingItemId={placingId}
-          onPlace={placeHere}
-          onCancelPlace={() => setPlacingId(null)}
-          onMove={beginPlace}
-          onRemove={removeHere}
-        />
+      <StorePreview
+        tab={previewTab}
+        selectedItemId={selected?.kind === 'item' && !(selected.tab === 'character' && selectedOwned) ? selected.id : null}
+        layout={layout}
+        placingItemId={placingId}
+        onPlace={placeHere}
+        onCancelPlace={() => setPlacingId(null)}
+        onMove={beginPlace}
+        onRemove={removeHere}
+      />
 
-        <View style={{ flexDirection: 'row', gap: scale(6) }}>
+      {/* 와이어프레임 폴더 탭 (글자가 박힌 탭 그림) + 밑줄 */}
+      <View style={{ marginTop: scale(16) }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'center' }}>
           {STORE_TABS.map((item) => {
             const active = item.id === tab;
             return (
               <Pressable
                 key={item.id}
                 accessibilityRole="tab"
+                accessibilityLabel={item.label}
                 accessibilityState={{ selected: active }}
-                onPress={() => changeTab(item.id)}
-                style={{
-                  flex: 1,
-                  paddingVertical: scale(9),
-                  borderWidth: scale(2),
-                  borderColor: pixel.ink,
-                  backgroundColor: active ? pixel.tangerine : pixel.white,
-                  alignItems: 'center',
-                }}>
-                <PixelText size={12} color={active ? pixel.white : pixel.ink}>
-                  {item.label}
-                </PixelText>
+                onPress={() => changeTab(item.id)}>
+                <Image
+                  source={active ? tabArt[item.id].on : tabArt[item.id].off}
+                  style={{ width: tabW, height: tabW * (36 / 128), ...crispStyle }}
+                  contentFit="fill"
+                />
               </Pressable>
             );
           })}
         </View>
+        <View style={{ height: scale(2), backgroundColor: storeWire.line }} />
       </View>
 
-      <View style={{ flex: 1, marginTop: scale(12) }}>
+      <View style={{ flex: 1 }}>
         <StoreGrid
           products={products}
           selectedId={selectedId}
@@ -203,8 +214,37 @@ export function StoreScreen() {
           dimmedIds={isEgg ? products.filter((product) => wearSlotOf(product.id) === 'face').map((product) => product.id) : []}
           dimmedLabel="깨어나면"
           onSelect={selectProduct}
+          footer={tab === 'coin' ? <CoinInfo /> : null}
         />
       </View>
+
+      {/* 섬 꾸미기(D19): 아래 고정 줄에 '설치허게'. 가진 장식을 고르면 눌린다 (칸 고르는 중엔 배치 줄이 대신 뜸) */}
+      {tab === 'island' && !placingId ? (
+        <View
+          style={{
+            borderTopWidth: scale(2),
+            borderTopColor: storeWire.line,
+            backgroundColor: '#F0E0C0',
+            alignItems: 'center',
+            paddingTop: scale(18),
+            paddingBottom: Math.max(insets.bottom, scale(18)),
+          }}>
+          <AssetImageButton
+            source={uiButtons.greenPlace}
+            label="설치허게"
+            width={136}
+            height={40}
+            disabled={!placeTarget}
+            onPress={() => {
+              if (!placeTarget) {
+                return;
+              }
+              // 상점 미리보기 안에서 바로 칸을 골라 놓는다 (#51 섬 배치)
+              beginPlace(placeTarget.id);
+            }}
+          />
+        </View>
+      ) : null}
 
       <StoreDetailSheet
         product={sheetOpen ? selected : null}
@@ -219,6 +259,26 @@ export function StoreScreen() {
         onWear={toggleWear}
       />
       <StorePopup content={popup} onClose={() => setPopup(null)} />
-    </PixelScreen>
+    </View>
+  );
+}
+
+/** 귤코인 사기(D20) 아래 안내 상자 */
+function CoinInfo() {
+  const { scale } = useResponsive();
+  return (
+    <View
+      style={{
+        borderWidth: scale(1.5),
+        borderColor: storeWire.line,
+        borderRadius: scale(4),
+        backgroundColor: '#FCF4E4',
+        paddingHorizontal: scale(14),
+        paddingVertical: scale(12),
+      }}>
+      <GalmuriText size={11} color="#5A4632" style={{ lineHeight: scale(20) }}>
+        귤코인은 꾸미기 전용이에요. 귤새와 섬을 키우는 경험치는 걷기·봉그깅 같은 가치 행동으로만 모아요.
+      </GalmuriText>
+    </View>
   );
 }

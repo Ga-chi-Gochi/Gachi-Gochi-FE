@@ -35,7 +35,8 @@ import fireworkC from '../assets/animations/fx/firework-c/sheet.png';
 export type ForestExploreCharacter = 'adult' | 'juvenile';
 
 export { FOREST_FRAME };
-export const FOREST_EXPLORE_CANVAS = { w: 260, h: 172, forestX: 34, forestY: 30 } as const;
+// 숲 0.85배(163×109) 판 — gachi-island 전달본 재생표의 canvas 와 같아야 한다
+export const FOREST_EXPLORE_CANVAS = { w: 231, h: 153, forestX: 34, forestY: 30 } as const;
 
 /** 탐험 판 왼쪽 위 = 숲 자리 − (forestX, forestY) */
 export function forestExploreOrigin() {

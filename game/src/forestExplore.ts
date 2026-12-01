@@ -237,6 +237,8 @@ export class ForestExplore {
   }
   /** 탐험 시간이 끝났을 때 — 다음 넘겨주기(잠겨 안 보이는 순간)에서 찾기 장면으로 */
   finish() { this.wantFinish = true; }
+  /** 이미 찾은 상태로 다시 열렸을 때(새로고침 등) — 찾기 장면의 마지막 자세(물건을 이고 숨쉬기)부터 반복 */
+  holdFound() { this.wantFinish = false; this.phase = 'find'; this.frame = this.T.find.holdFromFrame ?? 0; this.onPhase?.('find'); }
   /** 보상 화면을 닫았을 때 — 떠나기 장면 1회 후 'done' (exit 자리에서 섬 걷기로 이어 가면 됨) */
   leave() { if (this.phase === 'find') this.go('leave'); }
   private go(p: ForestExplore['phase']) { this.phase = p; this.frame = 0; this.onPhase?.(p); }

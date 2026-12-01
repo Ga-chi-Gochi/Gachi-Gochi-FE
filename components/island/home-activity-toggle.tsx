@@ -47,10 +47,14 @@ type Action = {
   size: number;
 };
 
+/**
+ * 와이어프레임 최신판(D07): 나침반을 누르면 동그란 버튼 3개(64)가 펼쳐진다.
+ * 자리는 와이어프레임에서 화면 오른쪽·아래 끝까지 거리를 이 AREA 상자 안 좌표로 옮긴 값.
+ */
 const ACTIONS: Action[] = [
-  { label: '걷기', href: '/walking', source: require('@/assets/pixel/icon-walk.png'), top: 5, left: 127, size: 70 },
-  { label: '봉그깅', href: '/camera', source: require('@/assets/pixel/icon-bongging.png'), top: 41, left: 41, size: 70 },
-  { label: '로컬 상점', href: '/store', source: require('@/assets/pixel/icon-local-shop.png'), top: 127, left: 5, size: 70 },
+  { label: '걷기', href: '/walking', source: require('@/assets/ui/buttons/btn-round-walk.png'), top: 28, left: 136, size: 64 },
+  { label: '봉그깅', href: '/camera', source: require('@/assets/ui/buttons/btn-round-bond.png'), top: 64, left: 60, size: 64 },
+  { label: '로컬 상점', href: '/store', source: require('@/assets/ui/buttons/btn-round-shop.png'), top: 134, left: 28, size: 64 },
 ];
 
 /** 홈 나침반 단계만 여기서 짚는다. 봉그깅·걷기는 가치 실천 팝업에서 이어진다. */
@@ -86,7 +90,7 @@ type HomeActivityToggleProps = {
   tourEnabled?: boolean;
   /** true 면 사용자가 누르지 않아도 활동 버튼을 펼쳐 둔다(온보딩이 펼친 모습을 짚을 때) */
   expanded?: boolean;
-  /** 튜토리얼이 아닐 때 나침반을 누르면 가치 실천 팝업을 연다 */
+  /** 튜토리얼 나침반 단계에서 나침반을 누르면 가치 실천 팝업을 연다 */
   onPracticeRequest?: () => void;
 };
 
@@ -165,10 +169,7 @@ export function HomeActivityToggle({ tourEnabled = true, expanded = false, onPra
     if (tourBusy) {
       return;
     }
-    if (onPracticeRequest) {
-      onPracticeRequest();
-      return;
-    }
+    // 평소에는 가치 실천 팝업 대신 활동 버튼 3개를 펼친다(와이어프레임 최신판)
     const next = !open;
     setOpen(next);
     play(next);

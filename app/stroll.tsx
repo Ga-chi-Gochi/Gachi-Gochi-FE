@@ -1,14 +1,13 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 
 import { FigButton } from '@/components/fig-button';
 import { TopBar } from '@/components/top-bar';
 import { art } from '@/constants/art';
 import { palette } from '@/constants/palette';
-import { ISLAND_HOME } from '@/constants/routes';
 import { useResponsive } from '@/hooks/use-responsive';
+import { goIslandHome } from '@/lib/go-island-home';
 
 const stats = [
   { value: '12:40', label: '시간' },
@@ -54,7 +53,7 @@ export default function StrollScreen() {
             ))}
           </View>
           <View style={{ flexDirection: 'row' }}>
-            <FigButton label="같이 산책하기" tone="green" onPress={() => router.replace(ISLAND_HOME)} />
+            <FigButton label="같이 산책하기" tone="green" onPress={() => goIslandHome()} />
           </View>
         </View>
       </View>

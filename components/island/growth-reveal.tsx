@@ -1,8 +1,9 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { GalmuriText } from '@/components/gachi-ui/galmuri-text';
+import { WireBox, WireButton, wireColor } from '@/components/gachi-ui/wire-kit';
 import { GrowthMotion, growthMotionKind } from '@/components/island/growth-motion';
 import { growthSpriteId, PixelSprite } from '@/components/pixel/pixel-sprite';
 import { gachiUi, galmuri } from '@/constants/gachi-ui';
@@ -10,8 +11,7 @@ import { getGrowthRevealCopy, type GrowthStage } from '@/constants/growth';
 import { pixel } from '@/constants/pixel-theme';
 import { useResponsive } from '@/hooks/use-responsive';
 
-const PANEL = { width: 320, side: 24, pad: 16, gap: 10, sprite: 96, button: 44 };
-const COLOR = { ready: '#ffd27a', wait: '#e6dccb' };
+const PANEL = { width: 320, side: 24, gap: 10, sprite: 96 };
 const COPY: Record<number, { title: string; body: string }> = {
   2: { title: '알이 깨어났수다!', body: '봉그깅하고 걸은 마음이 모여 귤새가 태어났어요.' },
   3: { title: '쑥쑥 자랐수다!', body: '제주를 돌볼수록 귤새가 더 튼튼해져요.' },
@@ -29,7 +29,6 @@ export function GrowthReveal({ from, to, onDone }: GrowthRevealProps) {
   const copy = COPY[to.level] ?? getGrowthRevealCopy(from, to);
   const motion = growthMotionKind(from.level, to.level);
   const [played, setPlayed] = useState(!motion);
-  const border = scale(pixel.border);
   const panelWidth = Math.min(scale(PANEL.width), width - scale(PANEL.side) * 2);
 
   useEffect(() => {
@@ -54,13 +53,13 @@ export function GrowthReveal({ from, to, onDone }: GrowthRevealProps) {
         // 키우기 버튼(z45)·화산재 가드(z80)보다 위에 올려 연타를 막는다
         zIndex: 90,
       }}>
-      <View
+      {/* 다른 창(구매·보상·도움말)과 같은 키트 나무 판 + 키트 초록 버튼 */}
+      <WireBox
         style={{
           width: panelWidth,
-          backgroundColor: pixel.panel,
-          borderWidth: border,
-          borderColor: pixel.ink,
-          padding: scale(PANEL.pad) - border,
+          paddingHorizontal: scale(26),
+          paddingTop: scale(24),
+          paddingBottom: scale(28),
           alignItems: 'center',
           gap: scale(PANEL.gap),
         }}>
@@ -76,34 +75,19 @@ export function GrowthReveal({ from, to, onDone }: GrowthRevealProps) {
             <PixelSprite id={growthSpriteId(to.level)} size={scale(PANEL.sprite)} />
           )}
         </View>
-        <GalmuriText size={16} bold center style={line(20)}>
+        <GalmuriText size={17} bold center color={wireColor.ink} style={line(22)}>
           {played ? copy.title : '…!'}
         </GalmuriText>
-        <GalmuriText size={12} bold center style={[line(16), { opacity: played ? 1 : 0 }]}>
+        <GalmuriText size={12} center color={wireColor.sub} style={[{ lineHeight: scale(18), alignSelf: 'stretch' }, { opacity: played ? 1 : 0 }]}>
           {copy.body}
         </GalmuriText>
         <GalmuriText size={11} bold color={gachiUi.greenDeep} center style={line(14)}>
           Lv.{from.level} {from.label} → Lv.{to.level} {to.label}
         </GalmuriText>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !played }}
-          disabled={!played}
-          onPress={onDone}
-          style={{
-            alignSelf: 'stretch',
-            height: scale(PANEL.button),
-            backgroundColor: played ? COLOR.ready : COLOR.wait,
-            borderWidth: border,
-            borderColor: pixel.ink,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-          <GalmuriText size={13} bold center style={line(16)}>
-            계속하기
-          </GalmuriText>
-        </Pressable>
-      </View>
+        <View style={{ alignSelf: 'stretch', marginTop: scale(4) }}>
+          <WireButton label="계속하기" size="stretch" disabled={!played} onPress={onDone} />
+        </View>
+      </WireBox>
     </View>
   );
 }

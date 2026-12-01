@@ -1,7 +1,8 @@
-import { router, useFocusEffect, type Href } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
+import { BonggingResultPopup, type BonggingResult } from '@/components/bongging/bongging-result-popup';
 import type { SpotlightHole } from '@/components/guide/guide-spotlight';
 import { exploreWestHoleFromCamera } from '@/components/island/explore-button-target';
 import { IslandGame, NO_ASH, type IslandAsh, type IslandCameraState } from '@/components/island/island-game';
@@ -80,6 +81,17 @@ export default function IslandHomeScreen() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [practiceOpen, setPracticeOpen] = useState(false);
   const [eggNotice, setEggNotice] = useState(false);
+  // 섬 게임 시작 작업(그림 읽기 등)이 끝났는지. 온보딩 첫 장면 애니메이션을 그 뒤에 시작한다
+  const [islandReady, setIslandReady] = useState(false);
+  // 봉그깅 결과(보상·하루 한도)는 홈 위에 띄운다 (와이어프레임 최신판 D13·D15)
+  const params = useLocalSearchParams<{ bongging?: string; xp?: string; count?: string }>();
+  const bonggingResult: BonggingResult | null =
+    params.bongging === 'reward'
+      ? { kind: 'reward', xp: Number(params.xp ?? 0), count: Number(params.count ?? 0) }
+      : params.bongging === 'limit'
+        ? { kind: 'limit' }
+        : null;
+  const closeBonggingResult = () => router.setParams({ bongging: undefined, xp: undefined, count: undefined });
 
   // 봉그깅·걷기 튜토리얼은 FAB 펼침 대신 가치 실천 팝업으로 이어진다
   const practiceTourOpen = tutorialStep === 'bongging' || tutorialStep === 'walking';
@@ -245,6 +257,7 @@ export default function IslandHomeScreen() {
         onTapCreature={openPet}
         onCamera={setCamera}
         onAsh={setAsh}
+        onReady={() => setIslandReady(true)}
       />
       {/* 온보딩 중에는 HUD를 숨겨 성장 안내 때 섬만 보이게 한다 */}
       {showGuide ? null : (
@@ -372,9 +385,11 @@ export default function IslandHomeScreen() {
             onDone={acknowledgeExploreEggReveal}
           />
         ) : null}
+        {bonggingResult && !growthReveal ? <BonggingResultPopup result={bonggingResult} onClose={closeBonggingResult} /> : null}
       </View>
       {showGuide ? (
         <OnboardingFlow
+          islandReady={islandReady}
           initialName={creatureName}
           onEggNotice={setEggNotice}
           onDone={(name) => {

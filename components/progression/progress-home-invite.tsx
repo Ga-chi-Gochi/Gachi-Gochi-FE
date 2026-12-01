@@ -1,12 +1,12 @@
-import { router, usePathname } from 'expo-router';
+import { usePathname } from 'expo-router';
 import { Modal, Pressable, View } from 'react-native';
 
 import { GalmuriText } from '@/components/gachi-ui/galmuri-text';
 import { GachiButton } from '@/components/gachi-ui/gachi-button';
 import { usePlayState } from '@/components/play-state';
 import { gachiUi } from '@/constants/gachi-ui';
-import { ISLAND_HOME } from '@/constants/routes';
 import { useResponsive } from '@/hooks/use-responsive';
+import { goIslandHome } from '@/lib/go-island-home';
 
 function isHomePath(pathname: string | null) {
   if (!pathname) {
@@ -72,7 +72,7 @@ export function ProgressHomeInvite() {
               width="wide"
               onPress={() => {
                 dismissHomeInvite();
-                router.replace(ISLAND_HOME);
+                goIslandHome();
               }}
             />
             <GachiButton label="나중에" tone="beige" width="wide" onPress={dismissHomeInvite} />

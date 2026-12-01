@@ -28,6 +28,30 @@ export function ShopItemSprite({ id, size }: { id: ShopItem['sprite']; size: num
   return <PixelSprite id={id} size={size} />;
 }
 
+/** 귤코인 묶음 그림: 바구니 → 상자 → 컨테이너 (와이어프레임 코멘트 반영, 임시 도트 그림) */
+const COIN_ART: Record<string, number> = {
+  'coin-100': require('@/assets/ui/wireframe/coin-basket.png'),
+  'coin-300': require('@/assets/ui/wireframe/coin-crate.png'),
+  'coin-1000': require('@/assets/ui/wireframe/coin-container.png'),
+};
+
+/** 테두리·하늘색 바탕 없이 상품 그림만 (와이어프레임 카드·창 안에 넣는다) */
+export function StoreProductArt({ product, size }: { product: StoreProduct; size: number }) {
+  const coinArt = product.kind === 'coin' ? COIN_ART[product.id] : undefined;
+  if (coinArt) {
+    return (
+      <PixelAligned>
+        <Image source={coinArt} style={{ width: snapArt(size, SHOP_ART_PIXELS), height: snapArt(size, SHOP_ART_PIXELS), ...crispStyle }} contentFit="contain" />
+      </PixelAligned>
+    );
+  }
+  if (!product.sprite) {
+    return null;
+  }
+  const art = isShopArtId(product.sprite);
+  return <ShopItemSprite id={product.sprite} size={art ? snapArt(size, SHOP_ART_PIXELS) : Math.round(size * 0.8)} />;
+}
+
 export function StoreProductImage({ product, size }: { product: StoreProduct; size: number }) {
   const { scale } = useResponsive();
   const art = product.sprite && isShopArtId(product.sprite);

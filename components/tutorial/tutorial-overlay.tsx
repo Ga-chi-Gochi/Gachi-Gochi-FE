@@ -3,10 +3,12 @@ import { BackHandler, View } from 'react-native';
 
 import { GuideChoices, GuideSpeech } from '@/components/guide/guide-controls';
 import { GuideSpotlight, holeBounds, type SpotlightHole } from '@/components/guide/guide-spotlight';
-import { PixelButton, PixelText } from '@/components/pixel/pixel-ui';
+import { GalmuriText } from '@/components/gachi-ui/galmuri-text';
+import { WireButton, wireColor } from '@/components/gachi-ui/wire-kit';
 import { useTutorial } from '@/components/tutorial/tutorial-provider';
 import { pixel } from '@/constants/pixel-theme';
 import { TUTORIAL_REWARD_COINS, TUTORIAL_TOTAL } from '@/constants/tutorial';
+import { galmuri } from '@/constants/gachi-ui';
 import { useResponsive } from '@/hooks/use-responsive';
 
 export type OverlayBox = { width: number; height: number };
@@ -119,37 +121,37 @@ export function TutorialOverlay({
               <GuideSpeech tail={placement === 'above'} tailInset={tailInset}>
                 {confirming ? (
                   <>
-                    <PixelText size={18} center>
+                    <GalmuriText size={16} bold center style={{ fontFamily: galmuri.bold }}>
                       정말 건너뛸까요?
-                    </PixelText>
-                    <PixelText size={14} weight="500" center>
+                    </GalmuriText>
+                    <GalmuriText size={12} center color={wireColor.sub} style={{ lineHeight: scale(18) }}>
                       {lightSkip
                         ? '언제든 메뉴에서 다시 볼 수 있어요.'
                         : `끝까지 보면 귤 ${TUTORIAL_REWARD_COINS}개를 받아요. 건너뛰어도 메뉴에서 다시 볼 수 있어요.`}
-                    </PixelText>
+                    </GalmuriText>
                     <GuideChoices large={false} left="건너뛰기" right="계속 보기" onLeft={onSkip} onRight={() => setConfirming(false)} />
                   </>
                 ) : (
                   <>
-                    <PixelText size={12} color={pixel.muted}>
+                    <GalmuriText size={11} color={wireColor.sub}>
                       {`${step} / ${total}`}
-                    </PixelText>
-                    <PixelText size={18} center>
+                    </GalmuriText>
+                    <GalmuriText size={16} bold center style={{ fontFamily: galmuri.bold }}>
                       {title}
-                    </PixelText>
-                    <PixelText size={14} weight="500" center>
+                    </GalmuriText>
+                    <GalmuriText size={12} center color={wireColor.sub} style={{ lineHeight: scale(18) }}>
                       {body}
-                    </PixelText>
+                    </GalmuriText>
                     {hint ? (
                       // 버튼처럼 보이지 않도록 테두리 없이 옅은 띠로만 보여 준다
-                      <View style={{ backgroundColor: 'rgba(26,21,32,0.08)', paddingVertical: scale(8), paddingHorizontal: scale(10) }}>
-                        <PixelText size={13} center>
+                      <View style={{ backgroundColor: 'rgba(43,29,20,0.08)', paddingVertical: scale(8), paddingHorizontal: scale(10) }}>
+                        <GalmuriText size={12} center>
                           {hint}
-                        </PixelText>
+                        </GalmuriText>
                       </View>
                     ) : null}
-                    {primary ? <PixelButton label={primary.label} disabled={primary.disabled} onPress={primary.onPress} /> : null}
-                    <PixelButton tone="ghost" label="건너뛰기" onPress={() => setConfirming(true)} />
+                    {primary ? <WireButton label={primary.label} disabled={primary.disabled} size="stretch" onPress={primary.onPress} /> : null}
+                    <WireButton tone="beige" label="건너뛰기" size="stretch" onPress={() => setConfirming(true)} />
                   </>
                 )}
               </GuideSpeech>

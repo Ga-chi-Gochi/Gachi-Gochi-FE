@@ -1,6 +1,7 @@
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { kitColor, WirePixelBox } from '@/components/gachi-ui/wire-kit';
 import { CollectionImage } from '@/components/collection-image';
 import { CollectionTags } from '@/components/collection-tags';
 import { walkColor } from '@/components/walking/walk-assets';
@@ -12,8 +13,8 @@ import {
   type CollectionEntry,
   type CollectionProgress,
 } from '@/constants/collection';
-import { pixel } from '@/constants/pixel-theme';
 import { useResponsive } from '@/hooks/use-responsive';
+import { useWireUnit } from '@/hooks/use-wire-unit';
 
 const CLOSE_DOTS = [0, 1, 2, 3, 4];
 
@@ -67,6 +68,7 @@ export function CollectionDetailSheet({
   onClose: () => void;
 }) {
   const { scale, height } = useResponsive();
+  const u = useWireUnit();
   const insets = useSafeAreaInsets();
   const discovered = entry ? isCollectionDiscovered(entry, progress) : false;
 
@@ -82,11 +84,12 @@ export function CollectionDetailSheet({
           <View
             style={{
               maxHeight: height * 0.85,
-              backgroundColor: walkColor.panel,
-              borderTopWidth: scale(pixel.border),
-              borderLeftWidth: scale(pixel.border),
-              borderRightWidth: scale(pixel.border),
-              borderColor: walkColor.black,
+              // 키트처럼 도트 한 칸 외곽선 + 크림 바탕 (예전 굵은 검은 테두리 대신)
+              backgroundColor: kitColor.fill,
+              borderTopWidth: u * 2,
+              borderLeftWidth: u * 2,
+              borderRightWidth: u * 2,
+              borderColor: kitColor.outline,
               paddingTop: scale(12),
               paddingBottom: insets.bottom + scale(16),
             }}>
@@ -106,7 +109,7 @@ export function CollectionDetailSheet({
                   <CollectionTags tags={entry.tags} center />
                   <View style={{ alignSelf: 'stretch', gap: scale(4), marginTop: scale(6) }}>
                     <WalkText size={14}>{COLLECTION_TEXT.description}</WalkText>
-                    <WalkText size={13} color={walkColor.grayText} style={{ lineHeight: scale(19) }}>
+                    <WalkText size={13} regular color={walkColor.grayText} style={{ lineHeight: scale(19) }}>
                       {entry.description}
                     </WalkText>
                   </View>
@@ -116,21 +119,15 @@ export function CollectionDetailSheet({
                   {COLLECTION_TEXT.notMet}
                 </WalkText>
               )}
-              <View
-                style={{
-                  alignSelf: 'stretch',
-                  gap: scale(4),
-                  marginTop: scale(6),
-                  padding: scale(12),
-                  backgroundColor: walkColor.white,
-                  borderWidth: scale(2),
-                  borderColor: walkColor.black,
-                }}>
+              <WirePixelBox
+                fill={kitColor.light}
+                highlight={kitColor.line}
+                style={{ alignSelf: 'stretch', gap: scale(4), marginTop: scale(6), padding: scale(12) }}>
                 <WalkText size={14}>{discovered ? COLLECTION_TEXT.howToGet : COLLECTION_TEXT.hint}</WalkText>
-                <WalkText size={13} color={walkColor.grayText} style={{ lineHeight: scale(19) }}>
+                <WalkText size={13} regular color={walkColor.grayText} style={{ lineHeight: scale(19) }}>
                   {entry.howToGet}
                 </WalkText>
-              </View>
+              </WirePixelBox>
             </ScrollView>
           </View>
         ) : null}

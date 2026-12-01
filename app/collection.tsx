@@ -8,6 +8,7 @@ import { CollectionDetailSheet } from '@/components/collection-detail-sheet';
 import { CollectionHelpModal } from '@/components/collection-help-modal';
 import { CollectionToolbar } from '@/components/collection-toolbar';
 import { PixelScreen } from '@/components/pixel/pixel-ui';
+import { storeWire } from '@/components/store-wire';
 import { walkColor } from '@/components/walking/walk-assets';
 import { WalkText } from '@/components/walking/walk-text';
 import {
@@ -63,7 +64,7 @@ export default function CollectionScreen() {
   };
 
   return (
-    <PixelScreen sky={false}>
+    <PixelScreen sky={false} background={storeWire.cream}>
       <View
         style={{
           height: button + scale(16),

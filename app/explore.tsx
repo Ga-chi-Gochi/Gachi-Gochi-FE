@@ -6,12 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AssetImageButton } from '@/components/gachi-ui/asset-image-button';
 import { GalmuriText } from '@/components/gachi-ui/galmuri-text';
-import { GachiButton, GachiIconButton } from '@/components/gachi-ui/gachi-button';
-import { GachiCoinBadge } from '@/components/gachi-ui/gachi-hud';
+import { GachiButton } from '@/components/gachi-ui/gachi-button';
 import type { SpotlightHole } from '@/components/guide/guide-spotlight';
 import { ExploreEggReward } from '@/components/island/explore-egg-reward';
 import { ExploreWaitingAnim } from '@/components/island/explore-waiting-anim';
 import { usePlayState } from '@/components/play-state';
+import { StoreHeader } from '@/components/store-header';
 import { EXPLORE_TOUR_TOTAL } from '@/components/tutorial/explore-unlock-tour';
 import { TutorialOverlay } from '@/components/tutorial/tutorial-overlay';
 import { useTutorial } from '@/components/tutorial/tutorial-provider';
@@ -28,12 +28,13 @@ import {
   type ExploreCharacterId,
   type ExploreCourseId,
 } from '@/constants/explore';
-import { gachiUi } from '@/constants/gachi-ui';
+import { gachiUi, galmuri } from '@/constants/gachi-ui';
 import { EXPLORE_TUTORIAL_EGG_ID } from '@/constants/gochi-eggs';
-import { ISLAND_HOME } from '@/constants/routes';
-import { uiButtons } from '@/constants/ui-assets';
+import { uiButtons, uiCharacter, uiWire } from '@/constants/ui-assets';
 import { useResponsive } from '@/hooks/use-responsive';
+import { useWireUnit } from '@/hooks/use-wire-unit';
 import { saveExploreIntroSeen, saveExploreRewardIntroSeen } from '@/lib/explore-intro-state';
+import { goIslandHome } from '@/lib/go-island-home';
 
 type ViewNode = ComponentRef<typeof View>;
 
@@ -64,13 +65,48 @@ function leaveExplore() {
     router.back();
     return;
   }
-  router.replace(ISLAND_HOME);
+  goIslandHome();
 }
 
 const pixelImageStyle = Platform.OS === 'web' ? ({ imageRendering: 'pixelated' } as const) : undefined;
 const ICON_GREEN = '#A8D18D';
-const SELECT_ORANGE = '#E89A3C';
-const TIP_MINT = '#D7EBD0';
+const TIP_MINT = '#D8ECCE';
+/** 와이어프레임 색 */
+const WIRE_INK = '#2B1D14';
+const WIRE_SUB = '#786048';
+const WIRE_CARD = '#FAEED6';
+/** 캐릭터 카드 그림 — 성장 단계 대신 캐릭터 종류의 대표 그림 */
+const CHARACTER_ART: Partial<Record<ExploreCharacterId, number>> = {
+  young: uiCharacter.young,
+  adult: uiCharacter.adult,
+};
+
+/** '어린 귤새'·'어른 귤새' → '귤새' (캐릭터 종류 이름) */
+function characterKindName(id: ExploreCharacterId, name: string) {
+  return id === 'young' || id === 'adult' ? '귤새' : name;
+}
+
+/** 와이어프레임 작은 글자 버튼(btn-text-small 108×28) */
+function WireSmallButton({ label, disabled = false, onPress }: { label: string; disabled?: boolean; onPress: () => void }) {
+  const { scale } = useResponsive();
+  const u = useWireUnit();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => ({ width: 108 * u, height: 28 * u, opacity: pressed ? 0.8 : 1 })}>
+      <Image source={uiWire.btnTextSmall} style={{ position: 'absolute', width: 108 * u, height: 28 * u, ...pixelImageStyle }} contentFit="fill" />
+      <View style={{ flex: 1, justifyContent: 'center', paddingBottom: scale(2) }}>
+        <GalmuriText size={11} center>
+          {label}
+        </GalmuriText>
+      </View>
+    </Pressable>
+  );
+}
 
 type Step = 'course' | 'character';
 
@@ -82,7 +118,6 @@ export default function ExploreScreen() {
   const { scale } = useResponsive();
   const insets = useSafeAreaInsets();
   const {
-    coins,
     growthStage,
     exploreForestUnlocked,
     exploreRemaining,
@@ -309,25 +344,13 @@ export default function ExploreScreen() {
   };
 
   const padX = scale(16);
+  const wireU = useWireUnit();
   const border = scale(gachiUi.border);
 
   return (
     <View style={{ flex: 1, backgroundColor: gachiUi.cream, paddingTop: insets.top }}>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          paddingHorizontal: padX,
-          paddingTop: scale(8),
-          paddingBottom: scale(4),
-        }}>
-        <GachiIconButton kind="squareBack" label="뒤로" size={32} onPress={onBack} />
-        <GalmuriText size={14} bold center>
-          모험 보내기
-        </GalmuriText>
-        <GachiCoinBadge value={coins} />
-      </View>
+      {/* 와이어프레임 위 줄: 뒤로 · 모험 보내기 · 귤 알약 (상점과 같은 모양) */}
+      <StoreHeader title="모험 보내기" onBack={onBack} />
 
       {hasExploreReward && !suppressStatus ? (
         <ScrollView
@@ -388,7 +411,7 @@ export default function ExploreScreen() {
           }}>
           {step === 'course' ? (
             <>
-              <GalmuriText size={9} color={gachiUi.inkSoft} center>
+              <GalmuriText size={11} color={WIRE_SUB} center>
                 오늘 남은 모험 {exploreRemaining}/{exploreDailyLimit} · 매일 0시 충전
               </GalmuriText>
 
@@ -426,47 +449,41 @@ export default function ExploreScreen() {
                       key={course.id}
                       style={{
                         flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: scale(12),
+                        gap: scale(16),
                         padding: scale(12),
                         borderWidth: border,
-                        borderColor: gachiUi.ink,
-                        backgroundColor: gachiUi.panel,
-                        borderRadius: scale(10),
+                        borderColor: WIRE_INK,
+                        backgroundColor: WIRE_CARD,
+                        borderRadius: scale(4),
                         opacity: disabled ? 0.55 : 1,
                       }}>
                       <View
                         style={{
-                          width: scale(56),
-                          height: scale(56),
-                          borderRadius: scale(8),
+                          width: scale(96),
+                          height: scale(96),
+                          borderRadius: scale(4),
                           backgroundColor: ICON_GREEN,
                           borderWidth: border,
-                          borderColor: gachiUi.ink,
+                          borderColor: WIRE_INK,
                           alignItems: 'center',
                           justifyContent: 'center',
                         }}>
                         <Image
                           source={course.icon}
-                          style={{ width: scale(44), height: scale(44), ...pixelImageStyle }}
+                          style={{ width: scale(64), height: scale(64), ...pixelImageStyle }}
                           contentFit="contain"
                         />
                       </View>
-                      <View style={{ flex: 1, gap: scale(4) }}>
-                        <GalmuriText size={12} bold>
+                      <View style={{ flex: 1, gap: scale(8), paddingTop: scale(6) }}>
+                        <GalmuriText size={15} bold style={{ fontFamily: galmuri.bold }}>
                           {course.name}
                         </GalmuriText>
-                        <GalmuriText size={9} color={gachiUi.inkSoft}>
+                        <GalmuriText size={11} color={WIRE_SUB}>
                           {course.hours}시간 · 알 {course.eggChance}% / {course.itemLabel}{' '}
                           {course.itemChance}%
                         </GalmuriText>
-                        <View style={{ alignItems: 'flex-end', marginTop: scale(4) }}>
-                          <GachiButton
-                            label="선택"
-                            tone="beige"
-                            disabled={disabled}
-                            onPress={() => onSelectCourse(course.id)}
-                          />
+                        <View style={{ flex: 1, alignItems: 'flex-end', justifyContent: 'flex-end' }}>
+                          <WireSmallButton label="선택" disabled={disabled} onPress={() => onSelectCourse(course.id)} />
                         </View>
                       </View>
                     </View>
@@ -476,26 +493,27 @@ export default function ExploreScreen() {
 
               <View
                 style={{
-                  paddingVertical: scale(10),
+                  minHeight: scale(64),
+                  justifyContent: 'center',
                   paddingHorizontal: scale(12),
                   borderWidth: border,
-                  borderColor: gachiUi.ink,
+                  borderColor: WIRE_INK,
                   backgroundColor: TIP_MINT,
-                  borderRadius: scale(8),
+                  borderRadius: scale(4),
                 }}>
-                <GalmuriText size={9} center>
+                <GalmuriText size={11} center>
                   귤새는 숲을 좋아해요 · 동백 숲길 보상 +10%
                 </GalmuriText>
               </View>
             </>
           ) : (
             <>
-              <View style={{ gap: scale(4) }}>
-                <GalmuriText size={12} bold>
+              <View style={{ gap: scale(10), alignItems: 'center', marginTop: scale(8) }}>
+                <GalmuriText size={16} bold center style={{ fontFamily: galmuri.bold }}>
                   누구를 보낼까요?
                 </GalmuriText>
-                <GalmuriText size={9} color={gachiUi.inkSoft}>
-                  가지고 있는 고치만 보낼 수 있어요
+                <GalmuriText size={11} color={WIRE_SUB} center>
+                  가지고 있는 캐릭터만 보낼 수 있어요
                 </GalmuriText>
               </View>
 
@@ -507,7 +525,7 @@ export default function ExploreScreen() {
                     void measureHole(characterRowRef.current, scale(6)).then(setCharacterHole);
                   }
                 }}
-                style={{ flexDirection: 'row', gap: scale(8) }}>
+                style={{ flexDirection: 'row', justifyContent: 'center', gap: scale(14), marginTop: scale(12) }}>
                 {ownedCharacters.length === 0 ? (
                   <View
                     style={{
@@ -545,27 +563,28 @@ export default function ExploreScreen() {
                             goTutorial('explore-send');
                           }
                         }}
-                        style={{
-                          flex: 1,
-                          alignItems: 'center',
-                          gap: scale(6),
-                          paddingVertical: scale(10),
-                          paddingHorizontal: scale(4),
-                          borderWidth: scale(selected ? 3 : gachiUi.border),
-                          borderColor: selected ? SELECT_ORANGE : gachiUi.ink,
-                          backgroundColor: gachiUi.panel,
-                          borderRadius: scale(10),
-                          opacity: unlocked ? 1 : 0.45,
-                        }}>
-                        <Image
-                          source={character.icon}
-                          style={{ width: scale(48), height: scale(48), ...pixelImageStyle }}
-                          contentFit="contain"
-                        />
-                        <GalmuriText size={9} bold center numberOfLines={1}>
-                          {character.name}
-                        </GalmuriText>
-                        <GalmuriText size={7} color={gachiUi.inkSoft} center numberOfLines={2}>
+                        style={{ width: 112 * wireU, alignItems: 'center', opacity: unlocked ? 1 : 0.45 }}>
+                        {/* 와이어프레임 카드(112×132): 성장 단계가 아니라 캐릭터 종류(귤새·노루…)로 보여 준다 */}
+                        <View style={{ width: 112 * wireU, height: 132 * wireU }}>
+                          <Image
+                            source={selected ? uiWire.cardProductSelected : uiWire.cardProduct}
+                            style={{ position: 'absolute', width: 112 * wireU, height: 132 * wireU, ...pixelImageStyle }}
+                            contentFit="fill"
+                          />
+                          <View style={{ position: 'absolute', left: 0, right: 0, top: scale(23), height: scale(64), alignItems: 'center' }}>
+                            <Image
+                              source={CHARACTER_ART[character.id] ?? character.icon}
+                              style={{ width: scale(64), height: scale(64), ...pixelImageStyle }}
+                              contentFit="contain"
+                            />
+                          </View>
+                          <View style={{ position: 'absolute', left: scale(4), right: scale(4), top: scale(104), height: scale(18), justifyContent: 'center' }}>
+                            <GalmuriText size={11} center numberOfLines={1}>
+                              {characterKindName(character.id, character.name)}
+                            </GalmuriText>
+                          </View>
+                        </View>
+                        <GalmuriText size={10} color={WIRE_SUB} center numberOfLines={2} style={{ marginTop: scale(8) }}>
                           {lockReason ?? character.detail}
                         </GalmuriText>
                       </Pressable>
@@ -579,45 +598,35 @@ export default function ExploreScreen() {
                   style={{
                     flexDirection: 'row',
                     alignItems: 'center',
-                    gap: scale(12),
-                    padding: scale(14),
+                    gap: scale(16),
+                    minHeight: scale(120),
+                    paddingHorizontal: scale(16),
+                    marginTop: scale(16),
                     borderWidth: border,
-                    borderColor: gachiUi.ink,
-                    backgroundColor: gachiUi.panel,
-                    borderRadius: scale(10),
+                    borderColor: WIRE_INK,
+                    backgroundColor: WIRE_CARD,
+                    borderRadius: scale(4),
                   }}>
-                  <View
-                    style={{
-                      width: scale(52),
-                      height: scale(52),
-                      borderRadius: scale(8),
-                      backgroundColor: ICON_GREEN,
-                      borderWidth: border,
-                      borderColor: gachiUi.ink,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}>
-                    <Image
-                      source={selectedCourse.icon}
-                      style={{ width: scale(40), height: scale(40), ...pixelImageStyle }}
-                      contentFit="contain"
-                    />
-                  </View>
-                  <View style={{ flex: 1, gap: scale(4) }}>
-                    <GalmuriText size={11} bold>
+                  <Image
+                    source={selectedCourse.icon}
+                    style={{ width: scale(64), height: scale(64), ...pixelImageStyle }}
+                    contentFit="contain"
+                  />
+                  <View style={{ flex: 1, gap: scale(8) }}>
+                    <GalmuriText size={14} bold style={{ fontFamily: galmuri.bold }}>
                       {selectedCourse.name} · {selectedCourse.hours}시간
                     </GalmuriText>
-                    <GalmuriText size={9} color={gachiUi.inkSoft}>
+                    <GalmuriText size={11} color={WIRE_SUB}>
                       {formatExploreReturnLabel(selectedCourse.hours)}
                     </GalmuriText>
-                    <GalmuriText size={8} color={gachiUi.inkSoft}>
+                    <GalmuriText size={11} color={WIRE_SUB}>
                       오늘 5,000걸음 걸으면 30분 단축
                     </GalmuriText>
                   </View>
                 </View>
               ) : null}
 
-              <View style={{ alignItems: 'center', marginTop: scale(8) }}>
+              <View style={{ alignItems: 'center', marginTop: scale(40) }}>
                 <View
                   ref={sendRef}
                   collapsable={false}

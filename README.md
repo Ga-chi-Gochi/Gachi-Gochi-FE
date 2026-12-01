@@ -11,13 +11,16 @@ Expo SDK 58 · Expo Router · Phaser 섬 · 픽셀 UI
 
 배포 URL: [https://gachi-gochi-fe.vercel.app/](https://gachi-gochi-fe.vercel.app/)
 
-<p>
-<img src="docs/qr-web.png" width="220" alt="가치고치 웹 QR" />
-</p>
-
-팀 출력용: [docs/qr-print.html](docs/qr-print.html) · 고해상도: [docs/qr-web-print.png](docs/qr-web-print.png)
-
-스크린샷은 **실기기(iPhone)** 풀 스크린이며, README에서는 폭을 줄여 보여 줍니다.
+<table>
+  <tr>
+    <td valign="middle">
+      <img src="docs/architecture-overview-ai-v2.jpg" width="640" alt="가치고치 시스템 아키텍처" />
+    </td>
+    <td valign="middle">
+      <img src="docs/qr-web.png" width="180" alt="가치고치 웹 QR" />
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -81,101 +84,7 @@ npm run game:build
 | API / BaaS | Supabase Edge Functions (Deno · TS, **서울**) | Auth·DB·Storage 일체 |
 | 배포(앱) | EAS | iOS/Android 클라우드 빌드 |
 
-레이어·경로 표: **[docs/architecture.md](docs/architecture.md)** · 편집용 HTML: [docs/architecture-diagram.html](docs/architecture-diagram.html)
-
-### 한 장으로 보기
-
-![가치고치 시스템 아키텍처](docs/architecture-overview-ai-v2.jpg)
-
-| 표기 | 의미 |
-|------|------|
-| 실선 박스 · 실선 화살표 | 지금 앱에서 동작하는 부분 |
-| 점선 박스 (External) | 기기/외부 SaaS (HealthKit, Gemini) |
-
-1. **Expo App** — 화면·상태·게임 (`Phaser` ↔ `PlayState`는 `postMessage`, 저장은 `AsyncStorage`)
-2. **Backend** — 앱이 REST로 Edge Functions에 보내고, **서버가 Gemini를 호출**해 봉그깅을 판별
-3. **Build** — `EAS` → iOS · Android · Server Deploy = **Supabase (서울)**
-
-```mermaid
-flowchart LR
-  U[유저 모바일] --> App[Expo App]
-  App --> Phaser[Phaser WebView]
-  App --> AS[AsyncStorage]
-  App --> HK[HealthKit / Health Connect]
-  App --> Cam[Camera]
-  App -->|REST| SB[Supabase Edge Functions]
-  SB --> DB[(Auth / Postgres / Storage)]
-  SB -->|AI 판별| Gem[Gemini]
-```
-
-### 왜 Edge Functions인가
-
-| 후보 | 왜 지금 아닌가 |
-|------|----------------|
-| 마이크로서비스 | 팀·일정 대비 운영 비용이 큼 |
-| 별도 FastAPI 게이트웨이 | 이미 Edge Functions로 API 운영 중 · 이중 스택 불필요 |
-| 풀 클라만 | 계정·부정 사용·Gemini 키 노출·멀티 디바이스에 취약 |
-
-가정: 소규모 팀 MVP · **로컬 우선 + Supabase(서울) Edge Functions** · 인프라 비용 최소화.
-
-### 데이터 · 모듈 (초안)
-
-서버 연동 시 Postgres 핵심 엔티티:
-
-```mermaid
-erDiagram
-  profiles ||--o| play_states : has
-  profiles ||--o{ walking_days : logs
-  profiles ||--o{ bongging_certs : logs
-  profiles ||--o{ explore_trips : sends
-  profiles ||--o{ inventory_items : owns
-  play_states {
-    uuid user_id PK
-    int growth_level
-    int coins
-    int xp
-    jsonb unlocked_zones
-  }
-  walking_days {
-    date day
-    int steps
-    jsonb claimed_tiers
-  }
-```
-
-- 연동 전 SoT = **AsyncStorage** · 연동 후 = **서버 권위**, 로컬은 캐시
-- 보상은 멱등 키(유저+날짜+티어)로 처리 · FE 스텁: `lib/walking-api.ts`, `lib/explore-api.ts`
-
-| 모듈 | 책임 |
-|------|------|
-| Auth | 가입·로그인·JWT (`AUTH_ENABLED`) |
-| Walking | 걸음 동기화·티어 보상 |
-| Bongging | 인증·XP (판별은 Edge Functions → Gemini) |
-| Explore | 파견·만료·보상 |
-| Island / Play | 성장·구역·착용 동기화 |
-| Collection / Shop | 도감·구매 검증 |
-
-### 비기능 · 리스크
-
-| 항목 | 전략 |
-|------|------|
-| 성능 | 섬은 로컬 렌더 · API는 보상·동기화만 |
-| 보안 | 보상·구매 서버 검증 · Gemini 키 서버 전용 · HTTPS·JWT |
-| 장애 | API 실패 시 로컬 유지 · “나중에 동기화” |
-
-| 리스크 | 완화 |
-|--------|------|
-| Gemini 키 클라 노출 | 서버 경유 유지·강화 |
-| 로컬↔서버 충돌 | 서버 last-write · 보상 멱등 |
-| WebView·라우팅 (`/` 충돌) | `ISLAND_HOME=/(tabs)/island` 유지 |
-
-### 로드맵
-
-1. **지금** — 로컬 루프 · EAS · 온보딩·섬·걷기·봉그깅·모험·상점
-2. **Auth** — Supabase Auth + `AUTH_ENABLED`
-3. **동기화** — walking / explore / play-state 멱등 보상
-4. **강화** — 봉그깅 일일 한도 서버화 · Sentry
-5. **확장** — 푸시·퀘스트·IAP
+구성도·설계 근거·데이터·로드맵: **[docs/architecture.md](docs/architecture.md)**
 
 ---
 

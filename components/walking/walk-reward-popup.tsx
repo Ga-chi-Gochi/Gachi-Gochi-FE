@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { WireBox, WireButton, WirePixelBox } from '@/components/gachi-ui/wire-kit';
 import { snapArt, walkArt, walkPixelImage, walkUi } from '@/components/walking/walk-assets';
+import { WalkFireworks } from '@/components/walking/walk-fireworks';
 import { WalkText } from '@/components/walking/walk-text';
 import { useResponsive } from '@/hooks/use-responsive';
 import { useWireUnit } from '@/hooks/use-wire-unit';
@@ -14,6 +15,8 @@ type WalkRewardPopupProps = {
   xp: number;
   steps: number;
   onConfirm: () => void;
+  /** 오늘 목표(10,000걸음)를 채운 보상: 같은 와이어프레임 창 뒤로 폭죽만 터뜨린다 */
+  celebrate?: boolean;
 };
 
 const POPUP = { width: 328, top: 221, side: 16, cardGap: 26 };
@@ -26,7 +29,7 @@ const CARD_COLOR = { outline: '#000000', fill: '#D9C39B', light: '#F2E9C7', line
  * 크기는 디자인 배율(scale) 그대로이고 화면보다 넓어지지 않는다.
  * 판·카드·버튼은 늘려도 깨지지 않는 도트 상자 부품으로 그린다 (예전 고정 그림은 배율에 따라 넘치거나 글자가 잘렸다).
  */
-export function WalkRewardPopup({ coins, xp, steps, onConfirm }: WalkRewardPopupProps) {
+export function WalkRewardPopup({ coins, xp, steps, onConfirm, celebrate = false }: WalkRewardPopupProps) {
   const { scale, width: screenWidth, height: screenHeight } = useResponsive();
   const fruit = snapArt(scale(42), walkArt.tangerine);
   const check = snapArt(scale(17), walkArt.check);
@@ -53,6 +56,7 @@ export function WalkRewardPopup({ coins, xp, steps, onConfirm }: WalkRewardPopup
         alignItems: 'center',
         paddingTop: Math.max(scale(60), screenHeight * (POPUP.top / 852)),
       }}>
+      {celebrate ? <WalkFireworks /> : null}
       <WireBox style={{ width: panelWidth, paddingHorizontal: scale(26), paddingTop: scale(26), paddingBottom: scale(30), alignItems: 'center', gap: scale(16) }}>
         <WalkText size={17} center>
           고생했수다! 보상 드리쿠다

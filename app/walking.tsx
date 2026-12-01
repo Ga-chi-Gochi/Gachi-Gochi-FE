@@ -20,7 +20,6 @@ import { WALKING_INTRO_MESSAGES, WalkingIntroPopup } from '@/components/walking-
 import { snapArt, walkArt, walkColor, walkPixelImage, walkUi } from '@/components/walking/walk-assets';
 import { useWalkBoardSize, WalkBoard } from '@/components/walking/walk-board';
 import { WalkCoinBubble } from '@/components/walking/walk-coin-bubble';
-import { shouldPlayWalkGoalFanfare, WalkGoalFanfare } from '@/components/walking/walk-goal-fanfare';
 import { WalkHomeInvite } from '@/components/walking/walk-home-invite';
 import { WalkProgress } from '@/components/walking/walk-progress';
 import { WalkRewardPopup } from '@/components/walking/walk-reward-popup';
@@ -426,11 +425,14 @@ function WalkingContent({
       </View>
       {!guided && showIntro ? <WalkingIntroPopup step={introStep} onNext={nextIntro} /> : null}
       {!guided && reward && introChecked && !showIntro ? (
-        shouldPlayWalkGoalFanfare(reward) ? (
-          <WalkGoalFanfare reward={reward} claimedSteps={claimedSteps} onDone={dismissReward} />
-        ) : (
-          <WalkRewardPopup coins={reward.coins} xp={reward.xp} steps={reward.topSteps} onConfirm={dismissReward} />
-        )
+        // 10,000걸음 목표를 채워도 와이어프레임 보상 창 그대로, 뒤에 폭죽만 (따로 만든 축하 창은 와이어프레임에 없어서 뺌)
+        <WalkRewardPopup
+          coins={reward.coins}
+          xp={reward.xp}
+          steps={reward.topSteps}
+          onConfirm={dismissReward}
+          celebrate={reward.reachedGoal}
+        />
       ) : null}
       <WalkHomeInvite hidden={guided || showIntro || reward != null} />
       {noticeElement}

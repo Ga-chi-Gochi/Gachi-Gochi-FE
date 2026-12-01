@@ -82,8 +82,8 @@ const ACTIONS: Action[] = [
 /** 홈 나침반 단계만 여기서 짚는다. 봉그깅·걷기는 가치 실천 팝업에서 이어진다. */
 const COMPASS_TOUR = {
   number: 1,
-  title: '나침반을 눌러 보세요',
-  body: '가치 실천 창이 열려요',
+  title: '나침반 눌러봅서',
+  body: '가치 실천 창이 열렸수다',
 } as const;
 
 /**

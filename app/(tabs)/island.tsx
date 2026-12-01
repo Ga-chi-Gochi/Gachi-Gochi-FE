@@ -109,9 +109,9 @@ export default function IslandHomeScreen() {
           kind: 'plogging' as const,
           step: tutorialScope === 'full' ? 2 : 1,
           total: tutorialScope === 'full' ? undefined : 1,
-          title: '봉그깅부터 볼게요',
-          body: '쓰레기를 주워 인증하면 경험치를 얻어요',
-          hint: '봉그깅을 눌러 보세요',
+          title: '봉그깅부터 보쿠다',
+          body: '쓰레기를 주워그넹 인증하민 경험치를 얻어마씸',
+          hint: '봉그깅을 눌러봅서양',
           onSkip: skipPracticeTour,
         }
       : tutorialStep === 'walking'

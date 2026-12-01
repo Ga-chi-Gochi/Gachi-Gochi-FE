@@ -279,12 +279,12 @@ export function OnboardingFlow({ initialName = '', onDone, onEggNotice, islandRe
           active={index === LAST_PAGE}
           contentTop={contentTop}
           padBottom={padBottom}
-          title="이 알은 이렇게 키워요"
-          body="가치를 실천해 경험치를 모으면, 알에서 깨어나고 섬도 넓어져요."
+          title="알은 영 키울 수 있어마씸"
+          body="가치를 실천행 경험치를 모으민 알이 깨어나고 섬도 넓어지주게"
           rows={[
-            { icon: WALK, title: '걸으면 경험치를 모아요' },
-            { icon: BONGGING, title: '봉그깅하면 경험치를 모아요' },
-            { icon: LOCAL_SHOP, title: '상점에서 귤코인으로 돌봐요' },
+            { icon: WALK, title: '걸으민 경험치가 쌓이주게' },
+            { icon: BONGGING, title: '봉가도 경험치가 쌓이주게' },
+            { icon: LOCAL_SHOP, title: '상점에서 귤코인 사용행 꾸밀 수도 있주게' },
           ]}
           onNext={() => finish(name)}
         />
@@ -374,10 +374,10 @@ function EggStep({
           <Enter active={active} distance={18} hideUntilActive>
             <GuideSpeech>
               <GalmuriText size={16} bold center style={{ fontFamily: galmuri.bold }}>
-                제주 바다에서 알이 왔어요.
+                제주 바당에서 알이 왐수다!
               </GalmuriText>
               <GalmuriText size={12} color={wireColor.sub} center>
-                파도에 떠밀려 이 섬에 도착한 신비한 알이에요.
+                파도에 떠밀려그넹 섬에 도착한 요망진 알이주게.
               </GalmuriText>
             </GuideSpeech>
           </Enter>
@@ -394,7 +394,7 @@ function EggStep({
       <GuideBackdrop />
       <GuideFrame style={{ flex: 1, paddingTop: contentTop, paddingBottom: padBottom, paddingHorizontal: scale(24) }}>
         <GalmuriText size={20} bold center style={{ fontFamily: galmuri.bold }}>
-          {'알에게\n인사해 볼까요'}
+          {'알 한티\n인사해 봅서양'}
         </GalmuriText>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: scale(20) }}>
           <Pressable
@@ -412,7 +412,7 @@ function EggStep({
           <GalmuriText size={12} color={wireColor.sub} center>
             {ready
               ? `알이 반가운가 봐요! (${TAP_GOAL}/${TAP_GOAL})`
-              : `알을 ${TAP_GOAL}번 톡톡 두드려 보세요 (${taps}/${TAP_GOAL})`}
+              : `알을 ${TAP_GOAL}번 톡톡 두드려봐마씸! (${taps}/${TAP_GOAL})`}
           </GalmuriText>
         </View>
         <View style={{ alignItems: 'center' }}>
@@ -452,7 +452,7 @@ function NameStep({
       <GuideBackdrop />
       <GuideFrame style={{ flex: 1, paddingTop: contentTop, paddingBottom: padBottom, paddingHorizontal: scale(24) }}>
         <GalmuriText size={20} bold center style={{ fontFamily: galmuri.bold }}>
-          {'이 알의 이름을\n지어 주세요'}
+          {'알의 이름을\n지어줍서양!'}
         </GalmuriText>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: scale(20) }}>
           <GuideStage size={stage}>
@@ -466,7 +466,7 @@ function NameStep({
               accessibilityLabel="알 이름"
               value={name}
               onChangeText={onChangeName}
-              placeholder="이름을 지어주세요"
+              placeholder="이름을 지어줍서."
             />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: scale(8) }}>
               {NAME_CHIPS.map((chip) => (
@@ -476,13 +476,13 @@ function NameStep({
             </View>
             {empty ? (
               <GalmuriText size={12} color={wireColor.sub} center>
-                이름을 정하면 다음으로 갈 수 있어요
+                이름 정하민 다음으로 넘어가 보쿠다.
               </GalmuriText>
             ) : null}
           </View>
         </View>
         <View style={{ alignItems: 'center' }}>
-          <GachiButton label="이 이름으로 할게요" width="wide" disabled={empty} onPress={onNext} />
+          <GachiButton label="이 이름으로 허쿠다" width="wide" disabled={empty} onPress={onNext} />
         </View>
       </GuideFrame>
     </KeyboardAvoidingView>

@@ -122,7 +122,7 @@ export function ExploreEggReward({ eggId, eggCount, isNewType, onDone }: Explore
           </GalmuriText>
         </View>
         <View style={{ alignSelf: 'stretch', marginTop: scale(4) }}>
-          <WireButton label="받았수다" size="stretch" onPress={onDone} />
+          <WireButton label="받게" size="stretch" onPress={onDone} />
         </View>
       </WireBox>
     </View>

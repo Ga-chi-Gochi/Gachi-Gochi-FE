@@ -126,9 +126,9 @@ export default function WalkingScreen() {
         <TutorialOverlay
           step={tutorial.scope === 'full' ? 3 : 1}
           total={tutorial.scope === 'full' ? undefined : 1}
-          title="걷기는 이렇게 해요"
-          body="걸은 만큼 귤과 경험치를 받아요. 이 경험치로도 고치가 자라요."
-          hint="왼쪽 위 뒤로가기를 눌러 섬으로 돌아가요"
+          title="걷기는 영해마씸"
+          body="걸은 만큼 귤과 경험치를 받을수이서. 이 경험치로 고치도 자라멘!"
+          hint="왼쪽 위 뒤로가기 눌러그넹 섬으로 돌아가게"
           hole={() => {
             const pad = scale(4);
             return {

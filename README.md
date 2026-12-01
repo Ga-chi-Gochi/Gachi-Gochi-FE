@@ -67,7 +67,9 @@ npm run game:build
 | API / BaaS | Supabase Edge Functions (Deno · TS, **서울**) | Auth·DB·Storage 일체 |
 | 배포(앱) | EAS | iOS/Android 클라우드 빌드 |
 
-구성도·설계 근거·데이터·로드맵: **[docs/architecture.md](docs/architecture.md)**
+<img src="docs/architecture-overview-ai-v2.jpg" width="820" alt="가치고치 시스템 아키텍처" />
+
+설계 근거·데이터·로드맵: **[docs/architecture.md](docs/architecture.md)**
 
 ---
 
@@ -207,11 +209,7 @@ XP → 레벨업 → 화산재 연출 후 섬 확장 (동쪽 → 서쪽 숲 → 
 
 배포 URL: [https://gachi-gochi-fe.vercel.app/](https://gachi-gochi-fe.vercel.app/)
 
-| 아키텍처 | 웹 QR |
-|:--:|:--:|
-| <img src="docs/architecture-overview-ai-v2.jpg" width="640" alt="가치고치 시스템 아키텍처" /> | <img src="docs/qr-web.png" width="180" alt="가치고치 웹 QR" /> |
-
-상세 설계: **[docs/architecture.md](docs/architecture.md)**
+<img src="docs/qr-web.png" width="180" alt="가치고치 웹 QR" />
 
 ### 앱 스토어 (EAS)
 

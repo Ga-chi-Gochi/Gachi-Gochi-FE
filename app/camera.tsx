@@ -437,9 +437,9 @@ export default function CameraScreen() {
         <TutorialOverlay
           step={tutorial.scope === 'full' ? 2 : 1}
           total={tutorial.scope === 'full' ? undefined : 1}
-          title="봉그깅을 영해마씸"
-          body="쓰레기를 사진 찍어그넹 인증하민 경험치를 얻주게, 경험치가 쌓이민 고치가 자라마씸!"
-          hint="왼쪽 위 뒤로가기 버튼 눌렁 돌아가게"
+          title="봉그깅은 영해마씸"
+          body="쓰레기를 사진 찍어그넹 인증하민 경험치를 주고예, 경험치가 쌓이민 고치가 자라마씸!"
+          hint="왼쪽 위 뒤로가기 버튼 눌렁 돌아가보게마씸"
           hole={focusHole ? () => focusHole : undefined}
           placement="below"
           align="start"

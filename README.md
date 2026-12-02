@@ -89,7 +89,7 @@ Expo SDK 58 · Expo Router · Phaser 섬 · 픽셀 UI
 
 ## 앱 기능
 
-성장·보상 데이터는 현재 **기기 로컬(AsyncStorage)** 에 저장됩니다.  
+성장·보상 데이터는 현재 **기기 로컬(AsyncStorage)** 에 저장되고, 봉그깅 사진 판별만 **Supabase 서버**와 연동되어 있습니다.  
 흐름: 웰컴 → 온보딩 → 튜토리얼 → 가치 실천(걷기·봉그깅) → 성장·섬 확장 · 모험 · 상점 · 도감 · 진화
 
 > 스크린샷은 최신 시연 영상(iOS 실기기)에서 캡처했습니다. (`docs/screenshots/demo/`)
@@ -101,8 +101,13 @@ Expo SDK 58 · Expo Router · Phaser 섬 · 픽셀 UI
 
 <p>
 <img src="docs/screenshots/demo/01-welcome.png" width="200" alt="웰컴" />
+<img src="docs/screenshots/demo/45-island-arrive.png" width="200" alt="섬 도착 · 알 만나기" />
 <img src="docs/screenshots/demo/02-egg-intro.png" width="200" alt="알 인사" />
+</p>
+
+<p>
 <img src="docs/screenshots/demo/03-egg-name.png" width="200" alt="알 이름 짓기" />
+<img src="docs/screenshots/demo/46-name-picked.png" width="200" alt="이름 정하기 완료" />
 </p>
 
 ### 2. 튜토리얼
@@ -114,6 +119,12 @@ Expo SDK 58 · Expo Router · Phaser 섬 · 픽셀 UI
 <img src="docs/screenshots/demo/05-tutorial-compass.png" width="200" alt="나침반 안내" />
 <img src="docs/screenshots/demo/06-tutorial-bong.png" width="200" alt="봉그깅 안내" />
 <img src="docs/screenshots/demo/07-tutorial-walk.png" width="200" alt="걷기 안내" />
+</p>
+
+<p>
+<img src="docs/screenshots/demo/47-tutorial-walk-screen.png" width="200" alt="걷기 화면 안내" />
+<img src="docs/screenshots/demo/09-walk-intro.png" width="200" alt="알은 제가 깨워 드릴게요" />
+<img src="docs/screenshots/demo/12-growth-guide.png" width="200" alt="이제 마음껏 키워 보세요" />
 </p>
 
 ### 3. 섬 홈 · 메뉴
@@ -131,6 +142,7 @@ Expo SDK 58 · Expo Router · Phaser 섬 · 픽셀 UI
 
 <p>
 <img src="docs/screenshots/demo/13-home-sprout.png" width="200" alt="섬 홈" />
+<img src="docs/screenshots/demo/53-help-guide.png" width="200" alt="? 버튼 · 섬 도움말 가이드" />
 <img src="docs/screenshots/demo/30-home-menu.png" width="200" alt="메뉴 · 소리 설정" />
 <img src="docs/screenshots/demo/44-home-zoom.png" width="200" alt="섬 확대" />
 </p>
@@ -142,8 +154,8 @@ iOS HealthKit · Android Health Connect (웹·미지원 기기는 안내).
 
 <p>
 <img src="docs/screenshots/demo/08-health-permission.png" width="200" alt="건강 데이터 권한" />
-<img src="docs/screenshots/demo/09-walk-intro.png" width="200" alt="걷기 첫 안내" />
-<img src="docs/screenshots/demo/14-walk-guide.png" width="200" alt="걷기 보상 안내" />
+<img src="docs/screenshots/demo/49-walk-guide-1.png" width="200" alt="걷기 안내 1" />
+<img src="docs/screenshots/demo/14-walk-guide.png" width="200" alt="걷기 안내 2" />
 <img src="docs/screenshots/demo/15-walk-reward.png" width="200" alt="걷기 보상" />
 </p>
 
@@ -154,7 +166,7 @@ iOS HealthKit · Android Health Connect (웹·미지원 기기는 안내).
 <p>
 <img src="docs/screenshots/demo/10-egg-stage.png" width="200" alt="알 성장" />
 <img src="docs/screenshots/demo/11-sprout-evolve.png" width="200" alt="새싹으로 진화" />
-<img src="docs/screenshots/demo/12-growth-guide.png" width="200" alt="성장 안내" />
+<img src="docs/screenshots/demo/48-egg-hatched.png" width="200" alt="알이 깨어났수다" />
 <img src="docs/screenshots/demo/16-evolve-lv3.png" width="200" alt="Lv.3 성장" />
 </p>
 
@@ -169,6 +181,8 @@ XP가 차면 화산재 연출 후 섬이 넓어집니다 (동쪽 → 서쪽 숲 
 
 <p>
 <img src="docs/screenshots/demo/17-island-lv3.png" width="200" alt="확장 전 섬" />
+<img src="docs/screenshots/demo/50-volcano-erupt.png" width="200" alt="화산 분화" />
+<img src="docs/screenshots/demo/51-volcano-ash.png" width="200" alt="화산재 연출" />
 <img src="docs/screenshots/demo/18-island-expanded.png" width="200" alt="확장된 섬" />
 </p>
 
@@ -182,6 +196,7 @@ XP가 차면 화산재 연출 후 섬이 넓어집니다 (동쪽 → 서쪽 숲 
 <img src="docs/screenshots/demo/20-bong-camera.png" width="200" alt="봉그깅 카메라" />
 <img src="docs/screenshots/demo/21-bong-confirm.png" width="200" alt="사진 확인" />
 <img src="docs/screenshots/demo/22-bong-loading.png" width="200" alt="판별 중" />
+<img src="docs/screenshots/demo/52-bong-reward.png" width="200" alt="인증 완료 · 보상" />
 </p>
 
 ### 8. 모험 보내기
@@ -209,7 +224,7 @@ XP가 차면 화산재 연출 후 섬이 넓어집니다 (동쪽 → 서쪽 숲 
 
 ### 9. 상점 · 꾸미기
 
-귤로 캐릭터(모자·선글라스·리본)와 섬(식물·조각상) 꾸미기 · 귤코인 IAP 탭은 준비 중.
+귤로 캐릭터(모자·선글라스·리본)와 섬(식물·조각상) 꾸미기 · `귤코인 사기` 탭에서 귤코인 상품을 확인할 수 있습니다 (결제 연동은 준비 중).
 
 <p>
 <img src="docs/screenshots/demo/31-shop-buy.png" width="200" alt="구매 확인" />
@@ -222,6 +237,7 @@ XP가 차면 화산재 연출 후 섬이 넓어집니다 (동쪽 → 서쪽 숲 
 <img src="docs/screenshots/demo/35-decor-map.png" width="200" alt="섬 꾸미기 위치 선택" />
 <img src="docs/screenshots/demo/36-decor-select.png" width="200" alt="섬 꾸미기 아이템" />
 <img src="docs/screenshots/demo/37-decor-place.png" width="200" alt="섬 꾸미기 배치" />
+<img src="docs/screenshots/demo/54-shop-coin.png" width="200" alt="귤코인 사기 탭" />
 <img src="docs/screenshots/demo/38-island-decorated.png" width="200" alt="꾸민 섬" />
 </p>
 
@@ -230,6 +246,7 @@ XP가 차면 화산재 연출 후 섬이 넓어집니다 (동쪽 → 서쪽 숲 
 발견한 귤새·생물을 수집 · 미발견은 실루엣.
 
 <p>
+<img src="docs/screenshots/demo/55-collection-select.png" width="200" alt="도감 · 캐릭터 선택" />
 <img src="docs/screenshots/demo/39-collection-detail.png" width="200" alt="새싹 도감 상세" />
 <img src="docs/screenshots/demo/42-collection-list.png" width="200" alt="도감 목록" />
 <img src="docs/screenshots/demo/43-collection-detail-adult.png" width="200" alt="가치고치 도감 상세" />
@@ -240,7 +257,7 @@ XP가 차면 화산재 연출 후 섬이 넓어집니다 (동쪽 → 서쪽 숲 
 ## 아직 준비 중인 것
 
 - 백엔드 로그인·회원가입 (`AUTH_ENABLED=false`, UI만)
-- 서버 동기화(걷기·보상·도감 등) — 지금은 로컬만
+- 서버 동기화(걷기·보상·도감 등) — 봉그깅 사진 판별만 Supabase 연동 완료, 그 외 성장·보상 데이터는 지금 로컬만
 - 귤코인 IAP, 로컬 상점 방문, 퀘스트 진행 UI
 - 하단 탭바(숨김) · 일부 옛 목업 라우트(`walk`/`stroll` 등)
 

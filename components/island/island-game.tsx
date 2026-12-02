@@ -22,7 +22,7 @@ import { playSound, setMusicLevel } from '@/lib/sound';
 const GAME_HTML = require('@/assets/game/island.html');
 
 /** game:build 후 웹뷰가 옛 HTML 을 붙들지 않게 올린다 */
-const ISLAND_GAME_BUILD = 'shore-lap-1';
+const ISLAND_GAME_BUILD = 'welcome-center-2';
 
 /** 바다 기본 색. 게임이 뜨기 전에도 같은 색이 보이게 한다. */
 export const ISLAND_SEA = '#2ca6a4';
@@ -247,6 +247,8 @@ export function IslandGame({
         // 웰컴(preview)·모험 중에는 섬 고치를 숨긴다. 탐험 애니가 떠 있는 동안은 게임이 따로 숨긴다
         hideCreature: preview || (!freezeInitial && play.isExploring),
         noticeEgg: !preview && noticeEgg,
+        // 웰컴(preview): 섬을 화면 가로 가운데에
+        center: preview,
         // 숲 탐험 애니: 탐험 중(intro·loop) → 시간이 끝나 보상 대기·보상 창(found: 찾기·폭죽·이고 기다리기)
         // → 보상 창을 닫으면 null(게임이 떠나기 장면 1회 뒤 정적 숲으로)
         explore:

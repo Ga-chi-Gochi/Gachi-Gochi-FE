@@ -559,7 +559,8 @@ export class IslandScene extends Phaser.Scene {
   private viewCenter() {
     const art = stageArt(this.stage);
     const zd = this.shownZoom();
-    const sx0 = (this.W * HOME.centerX) / HOME.width;
+    // 웰컴(center): 가로만 화면 가운데 (세로까지 가운데면 섬이 올라가 로고와 겹친다). 홈: HUD·나침반 자리를 피한 HOME.centerX (오른쪽으로 조금 치우침)
+    const sx0 = this.state.center ? this.W / 2 : (this.W * HOME.centerX) / HOME.width;
     const sy0 = (this.H * HOME.centerY) / HOME.height;
     return {
       cx: art.width / 2 + (this.W / 2 - sx0 - this.cam.x) / zd,
@@ -750,7 +751,9 @@ export class IslandScene extends Phaser.Scene {
   }
 
   private applyState(next: GameState, force = false) {
+    const centerChanged = Boolean(next.center) !== Boolean(this.state.center);
     this.state = next;
+    if (centerChanged) this.applyCamera(true);
     const hold = Boolean(this.ex && !this.ex.swapped);
     const tKey = JSON.stringify([this.W, this.H, next.zones, next.growing]);
     if (hold && this.ex && tKey !== this.terrainKey) this.ex.pending = true;

@@ -14,7 +14,6 @@ import { HomeActivityToggle } from '@/components/island/home-activity-toggle';
 import { HomeSheet } from '@/components/island/home-sheet';
 import { IslandSideButtons } from '@/components/island/island-side-buttons';
 import { ResourceHeader } from '@/components/island/resource-header';
-import { ValuePracticePopup } from '@/components/gachi-ui';
 import { OnboardingFlow } from '@/components/onboarding/onboarding-flow';
 import { PixelButton, PixelText } from '@/components/pixel/pixel-ui';
 import { SoundSettingsRows } from '@/components/sound-settings';
@@ -63,9 +62,6 @@ export default function IslandHomeScreen() {
     startHelp,
     startExploreRewardGuide,
     step: tutorialStep,
-    scope: tutorialScope,
-    enterScreen,
-    skip: skipTutorial,
   } = useTutorial();
   const [soundOn, setSoundOn] = useState(true);
   const [sheet, setSheet] = useState<SheetState>(null);
@@ -81,7 +77,6 @@ export default function IslandHomeScreen() {
   // 메뉴에서 온보딩을 다시 연 경우에만 true. 끝나면 튜토리얼도 다시 보기로 이어진다
   const [guideReplay, setGuideReplay] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [practiceOpen, setPracticeOpen] = useState(false);
   const [eggNotice, setEggNotice] = useState(false);
   // 섬 게임 시작 작업(그림 읽기 등)이 끝났는지. 온보딩 첫 장면 애니메이션을 그 뒤에 시작한다
   const [islandReady, setIslandReady] = useState(false);
@@ -94,37 +89,6 @@ export default function IslandHomeScreen() {
         ? { kind: 'limit' }
         : null;
   const closeBonggingResult = () => router.setParams({ bongging: undefined, xp: undefined, count: undefined });
-
-  // 봉그깅·걷기 튜토리얼은 FAB 펼침 대신 가치 실천 팝업으로 이어진다
-  const practiceTourOpen = tutorialStep === 'bongging' || tutorialStep === 'walking';
-
-  const skipPracticeTour = () => {
-    setPracticeOpen(false);
-    skipTutorial();
-  };
-
-  const practiceTour =
-    tutorialStep === 'bongging'
-      ? {
-          kind: 'plogging' as const,
-          step: tutorialScope === 'full' ? 2 : 1,
-          total: tutorialScope === 'full' ? undefined : 1,
-          title: '봉그깅부터 보쿠다',
-          body: '쓰레기를 주워그넹 인증하민 경험치를 얻어마씸',
-          hint: '봉그깅을 눌러봅서양',
-          onSkip: skipPracticeTour,
-        }
-      : tutorialStep === 'walking'
-        ? {
-            kind: 'walk' as const,
-            step: tutorialScope === 'full' ? 3 : 1,
-            total: tutorialScope === 'full' ? undefined : 1,
-            title: '이번엔 걷기예요',
-            body: '걸은 만큼 귤과 경험치를 받아요',
-            hint: '걷기를 눌러 보세요',
-            onSkip: skipPracticeTour,
-          }
-        : null;
 
   useEffect(() => {
     let alive = true;
@@ -299,24 +263,7 @@ export default function IslandHomeScreen() {
         />
 
         <IslandSideButtons ashBottom={ash.bottom} />
-        <HomeActivityToggle tourEnabled={!showGuide} onPracticeRequest={() => setPracticeOpen(true)} />
-        <ValuePracticePopup
-          open={practiceOpen || practiceTourOpen}
-          tour={practiceTour}
-          onClose={() => {
-            if (practiceTour) {
-              return;
-            }
-            setPracticeOpen(false);
-          }}
-          onStart={(kind) => {
-            setPracticeOpen(false);
-            if (practiceTourOpen) {
-              enterScreen(kind === 'walk' ? 'walking' : 'bongging');
-            }
-            router.push((kind === 'walk' ? '/walking' : '/camera') as Href);
-          }}
-        />
+        <HomeActivityToggle tourEnabled={!showGuide} />
 
         <HomeSheet
           open={sheet != null}

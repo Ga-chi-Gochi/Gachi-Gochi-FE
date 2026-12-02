@@ -10,8 +10,11 @@ export const EXPLORE_FOREST_ZONE: IslandZoneId = 'west';
 /** 하루 탐험 가능 횟수 (다마고치형 하루 루틴) */
 export const EXPLORE_DAILY_LIMIT = 3;
 
-/** 탐험 소요 시간(ms) — 지금은 테스트용 3초. 이후 밸런스 조정 */
-export const EXPLORE_DURATION_MS = 3 * 1000;
+/** 본 게임 기본 소요 시간(ms) — 가장 짧은 코스 2시간. 코스를 고르면 그 시간을 쓴다 */
+export const EXPLORE_DURATION_MS = 2 * 60 * 60 * 1000;
+
+/** 탐험 튜토리얼만 쓰는 짧은 타이머. 2시간 코스 = 3초, 이후 코스는 시간 비율 */
+export const EXPLORE_TUTORIAL_DURATION_MS = 3 * 1000;
 
 /** 목 고치 — 하위 호환·대기 애니용 */
 export type ExploreGochi = {
@@ -66,10 +69,8 @@ export type ExploreCourseId = 'oreum' | 'camellia' | 'orchard';
 export type ExploreCourse = {
   id: ExploreCourseId;
   name: string;
-  /** 와프에 보이는 소요 시간(시간) */
+  /** 와프에 보이는 소요 시간(시간). 본 게임 타이머도 이 시간 */
   hours: number;
-  /** MVP 테스트용 실제 타이머(ms). hours에 비례 */
-  durationMs: number;
   eggChance: number;
   itemLabel: string;
   itemChance: number;
@@ -82,7 +83,6 @@ export const EXPLORE_COURSES: ExploreCourse[] = [
     id: 'oreum',
     name: '작은 오름',
     hours: 2,
-    durationMs: EXPLORE_DURATION_MS,
     eggChance: 15,
     itemLabel: '억새',
     itemChance: 85,
@@ -92,7 +92,6 @@ export const EXPLORE_COURSES: ExploreCourse[] = [
     id: 'camellia',
     name: '동백 숲길',
     hours: 4,
-    durationMs: EXPLORE_DURATION_MS * 2,
     eggChance: 25,
     itemLabel: '동백꽃',
     itemChance: 75,
@@ -102,13 +101,20 @@ export const EXPLORE_COURSES: ExploreCourse[] = [
     id: 'orchard',
     name: '귤꽃 과수원',
     hours: 8,
-    durationMs: EXPLORE_DURATION_MS * 4,
     eggChance: 40,
     itemLabel: '귤꽃',
     itemChance: 60,
     icon: uiExplore.orchard,
   },
 ];
+
+/** 실제 대기 시간. 튜토리얼은 3초 비율, 본 게임은 코스 시간 */
+export function exploreTripDurationMs(course: ExploreCourse, tutorial: boolean): number {
+  if (tutorial) {
+    return EXPLORE_TUTORIAL_DURATION_MS * (course.hours / 2);
+  }
+  return course.hours * 60 * 60 * 1000;
+}
 
 export function getExploreCourse(id: ExploreCourseId | null | undefined): ExploreCourse | undefined {
   if (!id) {
@@ -222,10 +228,13 @@ export function exploreCharacterLockReason(
 }
 
 export function formatExploreRemain(ms: number): string {
-  const clamped = Math.max(0, ms);
-  const totalSec = Math.ceil(clamped / 1000);
-  const m = Math.floor(totalSec / 60);
+  const totalSec = Math.ceil(Math.max(0, ms) / 1000);
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
   const s = totalSec % 60;
+  if (h > 0) {
+    return m === 0 ? `${h}시간` : `${h}시간 ${m}분`;
+  }
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 

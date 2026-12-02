@@ -3,6 +3,7 @@
 import Phaser from 'phaser';
 
 import { cellBox, cellOnLand } from '@/constants/island-cells';
+import { nearestWalkPoint } from '@/constants/island-terrain';
 import { toIslandStage, type IslandStageId } from '@/constants/island-stages';
 import { ISLAND_ZONES, getIslandStage } from '@/constants/island-zones';
 import { COLOR, PATTERNS } from '@/constants/pixel-patterns';
@@ -60,7 +61,7 @@ import { MOTION_RULES, MOTION_SEQ, type MotionStageId } from './motion';
 import { Player } from './player';
 import { SeaClock, waveLag } from './seaClock';
 import { readPixels, SHORE_LAP_PAD, ShoreLap } from './shoreLap';
-import { crossesVolcano, keepOnLand, settleOnLand, shiftEngine, walkSetup, type WalkSetup } from './walker';
+import { crossesVolcano, keepOnLand, onAllowed, settleOnLand, shiftEngine, walkSetup, type WalkSetup } from './walker';
 
 import eggUrl from '../assets/island-v3/gyulsae-egg.png';
 import youngUrl from '../assets/island-v3/gyulsae-young.png';
@@ -138,7 +139,24 @@ const hex = (color: string) => {
   }
   return v;
 };
+
+/** 숲 그림과 같은 월드 좌표. 카메라가 움직여도 숲과 한 덩어리로 움직인다 */
+const EXPLORE_BAR_W = 124;
+const EXPLORE_BAR_H = 10;
+const EXPLORE_BAR_BORDER = 2;
+
+/** constants/explore.ts formatExploreRemain 과 같다. 게임 번들이 expo 모듈을 끌지 않게 여기 둔다 */
+function formatExploreRemain(ms: number): string {
+  const totalSec = Math.ceil(Math.max(0, ms) / 1000);
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  if (h > 0) return m === 0 ? `${h}시간` : `${h}시간 ${m}분`;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
 const SWAP_WAIT_MS = 1500;
+/** 숲 탐험에서 돌아온 고치가 나타나는 시간 */
+const CREATURE_FADE_MS = 300;
 const PANIC_RADIUS = 2.2 * CELL;
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
@@ -290,6 +308,11 @@ export class IslandScene extends Phaser.Scene {
   private noticeBang!: Phaser.GameObjects.Image;
   private noticeSparks: Phaser.GameObjects.Image[] = [];
   private explore!: Phaser.GameObjects.Container;
+  /** 탐험 시간 바. 숲 월드 좌표에 붙여 축소·이동과 같이 움직인다 */
+  private exploreTimer!: Phaser.GameObjects.Container;
+  private exploreTimerFill!: Phaser.GameObjects.Graphics;
+  private exploreTimerLabel!: Phaser.GameObjects.Text;
+  private exploreTimerKey = '';
   private panicFx!: Phaser.GameObjects.Container;
   private ashLayer!: Phaser.GameObjects.Container;
   private ashSolid!: Phaser.GameObjects.Rectangle;
@@ -417,6 +440,7 @@ export class IslandScene extends Phaser.Scene {
     this.ashLayer = this.add.container(0, 0, [this.ashSolid, this.ashEdge]);
     // 깊은 바다는 흔들림(quake) 밖에 둔다. 원래도 깊은 바다는 안 흔들렸다.
     this.world.add([this.sea, this.quake, this.decor, this.creature, this.panicFx, this.notice, this.explore, this.ashLayer]);
+    this.buildExploreTimer();
 
     // 카메라: main = 배경색만(고정), worldCam = 바다+섬(확대·이동)
     // 화산재는 world(ashLayer)에 있어서 fixedCam 은 끈다.
@@ -1534,7 +1558,16 @@ export class IslandScene extends Phaser.Scene {
     w.points = points;
     w.pointsKey = key;
     if (!w.engine) {
-      w.engine = createEngine(stageIdFor(s.level), points[0]);
+      // 숲 탐험 애니가 끝난 자리(숲 출구 → 가까운 걸을 수 있는 칸)에서 이어 걷는다
+      const returning = this.feResume !== null;
+      const start = this.feResume ?? points[0];
+      this.feResume = null;
+      w.engine = createEngine(stageIdFor(s.level), start);
+      // 숲에서 돌아온 고치는 뚝 나타나지 않게 잠깐 페이드인한다
+      if (returning) {
+        this.creatureFadeStart = this.time.now;
+        this.creature.setAlpha(0);
+      }
       return;
     }
     settleOnLand(w.engine, setup);
@@ -1577,6 +1610,11 @@ export class IslandScene extends Phaser.Scene {
     // 몸만 위로 뜨고(lift) 그림자는 땅에 그대로
     const half = w.shown / 2;
     this.creature.setPosition(this.snap(engine.x - half) + half, this.snap(engine.y - half) + half);
+    if (this.creatureFadeStart !== null) {
+      const a = Math.min(1, (this.time.now - this.creatureFadeStart) / CREATURE_FADE_MS);
+      this.creature.setAlpha(a);
+      if (a >= 1) this.creatureFadeStart = null;
+    }
     this.creatureBody.y = this.snap(currentLift(engine, w.unit));
     this.creatureShadow.y = 0;
     this.poseWear(engine.facing === -1, sheet.body as unknown as string, engine.frame);
@@ -1675,7 +1713,35 @@ export class IslandScene extends Phaser.Scene {
   private feChar: string | null = null;
   private feLoading = false;
   private feWantStop = false;
+  /** 떠나기 장면이 끝난 자리. 섬 걷기는 여기서 이어진다 */
+  private feResume: { x: number; y: number } | null = null;
+  /** 숲에서 돌아온 고치 페이드인 시작 시각 (null 이면 끝) */
+  private creatureFadeStart: number | null = null;
   private readonly feTexKey = 'forest-explore-view';
+
+  /** 한 점에 가장 가까운 걸을 수 있는 자리 (칸 중심) */
+  private nearestWalkableSpot(p: { x: number; y: number }) {
+    const setup = walkSetup(this.stage);
+    const cells = setup.cells.map((cell) => ({
+      x: (cell.col + 0.5) * CELL,
+      y: (cell.row + 0.5) * CELL,
+    }));
+    return nearestWalkPoint(cells, p) ?? nearestWalkPoint(setup.points, p) ?? null;
+  }
+
+  /** 풀숲 애니의 마지막 자리를 가까운 걸을 수 있는 칸으로 옮긴다 */
+  private rememberForestExit() {
+    if (!this.fe) return;
+    const { rec, track } = this.fe.current();
+    const exit = track.exit;
+    // exit.F 는 발 밑(땅) y. 섬 고치의 위치는 몸 가운데라 한 칸(32)의 절반만큼 위로 올린다
+    const raw = exit
+      ? { x: FOREST_FRAME.x + exit.x, y: FOREST_FRAME.y + exit.F - CELL / 2 }
+      : { x: FOREST_FRAME.x + rec.hx, y: FOREST_FRAME.y + rec.hy };
+    // 걸을 수 있는 자리면 애니가 끝난 그 점 그대로, 아니면 가장 가까운 칸
+    const setup = walkSetup(this.stage);
+    this.feResume = onAllowed(setup, raw) ? raw : this.nearestWalkableSpot(raw);
+  }
 
   private stopForestExplore() {
     this.fe = null;
@@ -1766,6 +1832,62 @@ export class IslandScene extends Phaser.Scene {
       });
   }
 
+  /** 시간 바를 숲 한가운데에 만든다. 위치는 여기서만 정하고 카메라마다 다시 계산하지 않는다 */
+  private buildExploreTimer() {
+    const y = -14;
+    const bg = this.add.graphics();
+    bg.fillStyle(hex(pixel.ink), 1);
+    bg.fillRect(-EXPLORE_BAR_W / 2, y, EXPLORE_BAR_W, EXPLORE_BAR_H);
+    bg.fillStyle(hex(pixel.white), 0.55);
+    bg.fillRect(
+      -EXPLORE_BAR_W / 2 + EXPLORE_BAR_BORDER,
+      y + EXPLORE_BAR_BORDER,
+      EXPLORE_BAR_W - EXPLORE_BAR_BORDER * 2,
+      EXPLORE_BAR_H - EXPLORE_BAR_BORDER * 2,
+    );
+    this.exploreTimerFill = this.add.graphics();
+    this.exploreTimerLabel = this.add
+      .text(0, y + EXPLORE_BAR_H + 4, '', {
+        fontFamily: 'sans-serif',
+        fontSize: '11px',
+        fontStyle: 'bold',
+        color: pixel.ink,
+        align: 'center',
+        resolution: Math.max(1, this.dpr),
+      })
+      .setOrigin(0.5, 0);
+    this.exploreTimer = this.add.container(
+      FOREST_FRAME.x + FOREST_FRAME.w / 2,
+      FOREST_FRAME.y + FOREST_FRAME.h / 2,
+      [bg, this.exploreTimerFill, this.exploreTimerLabel],
+    );
+    this.exploreTimer.setVisible(false);
+    this.world.add(this.exploreTimer);
+  }
+
+  /** 남은 시간만 갱신한다. 좌표를 매 프레임 고치면 숲과 어긋나 흔들린다 */
+  private syncExploreTimer() {
+    const ex = this.state.explore;
+    const started = ex?.startedAt ?? 0;
+    const ends = ex?.endsAt ?? 0;
+    const show = this.stage === 3 && Boolean(ex && !ex.found && started > 0 && ends > started);
+    this.exploreTimer.setVisible(show);
+    if (!show) return;
+    const now = Date.now();
+    const ratio = Math.min(1, Math.max(0, 1 - (now - started) / (ends - started)));
+    const label = formatExploreRemain(ends - now);
+    if (this.exploreTimerLabel.text !== label) this.exploreTimerLabel.setText(label);
+    const key = ratio.toFixed(3);
+    if (key === this.exploreTimerKey) return;
+    this.exploreTimerKey = key;
+    const innerW = EXPLORE_BAR_W - EXPLORE_BAR_BORDER * 2;
+    const innerH = EXPLORE_BAR_H - EXPLORE_BAR_BORDER * 2;
+    const y = -14 + EXPLORE_BAR_BORDER;
+    this.exploreTimerFill.clear();
+    this.exploreTimerFill.fillStyle(hex(pixel.leaf), 1);
+    this.exploreTimerFill.fillRect(-EXPLORE_BAR_W / 2 + EXPLORE_BAR_BORDER, y, Math.max(0, innerW * ratio), innerH);
+  }
+
   private drawExplore(_now: number, delta: number) {
     if (!this.fe || !this.explore.visible) return;
     this.fe.update(delta);
@@ -1775,7 +1897,10 @@ export class IslandScene extends Phaser.Scene {
     ctx.clearRect(0, 0, FOREST_EXPLORE_CANVAS.w, FOREST_EXPLORE_CANVAS.h);
     this.fe.draw(ctx);
     tex.refresh();
-    if (this.fe.phase === 'done') this.stopForestExplore();
+    if (this.fe.phase === 'done') {
+      this.rememberForestExit();
+      this.stopForestExplore();
+    }
   }
 
   // ------------------------------------------------------------------ 프레임
@@ -1784,11 +1909,13 @@ export class IslandScene extends Phaser.Scene {
     this.stepVolcano(dt);
     this.stepExpand(dt);
     this.stepPanic(dt);
+    // 숲 탐험이 끝나 고치가 돌아오는 프레임에 바로 그 자리로 그리도록, 탐험을 귤새보다 먼저 갱신한다
+    this.drawExplore(now, delta);
     this.drawCreature(delta);
     if (this.seaClock.tick(delta)) {
       this.stepWater();
     }
-    this.drawExplore(now, delta);
+    this.syncExploreTimer();
     this.flushCamera();
 
     const fps = this.fps;

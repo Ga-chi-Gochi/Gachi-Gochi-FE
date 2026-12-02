@@ -55,16 +55,10 @@ export function IslandPlayOverlay({ camera, ash, petOpen, onClosePet, onRewardBu
     acknowledgeZoneUnlock,
     exploreForestUnlocked,
     isExploring,
-    isExploreEntering,
     hasExploreReward,
     claimExploreEgg,
-    exploreRemainLabel,
-    exploreProgress,
     petCreature,
   } = usePlayState();
-  /** 숲 진입 후 타이머가 돌 때만 바·초 표시 */
-  const showExploreTimer = isExploring && !isExploreEntering;
-  const exploreRemainRatio = Math.min(1, Math.max(0, 1 - exploreProgress));
   const { step: tutorialStep, scope: tutorialScope, goTo: goTutorial, skip: skipTutorial } = useTutorial();
   const [toastName, setToastName] = useState<string | null>(null);
   const [claiming, setClaiming] = useState(false);
@@ -184,52 +178,7 @@ export function IslandPlayOverlay({ camera, ash, petOpen, onClosePet, onRewardBu
       ) : null}
 
       {exploreForestUnlocked && !placing && !petOpen && !zoneUnlockReveal ? (
-        isExploring ? (
-          // 탐험 소요 시간 동안 숲 터치 잠금 — 바·초만 표시
-          <View
-            pointerEvents="none"
-            accessibilityLabel="탐험 진행 중"
-            style={{
-              position: 'absolute',
-              left: westFrame.left,
-              top: westFrame.top,
-              width: westFrame.width,
-              height: westFrame.height,
-              alignItems: 'center',
-              justifyContent: 'center',
-              opacity: 1 - Math.max(ash.mid, ash.bottom),
-            }}>
-            {showExploreTimer ? (
-              <View
-                style={{
-                  width: Math.min(westFrame.width * 0.72, scale(120)),
-                  alignItems: 'center',
-                  gap: scale(4),
-                }}>
-                <View
-                  style={{
-                    width: '100%',
-                    height: scale(10),
-                    borderWidth: scale(2),
-                    borderColor: pixel.ink,
-                    backgroundColor: 'rgba(255,253,248,0.55)',
-                    overflow: 'hidden',
-                  }}>
-                  <View
-                    style={{
-                      width: `${Math.round(exploreRemainRatio * 100)}%`,
-                      height: '100%',
-                      backgroundColor: pixel.leaf,
-                    }}
-                  />
-                </View>
-                <PixelText size={11} color={pixel.ink} center>
-                  {exploreRemainLabel}
-                </PixelText>
-              </View>
-            ) : null}
-          </View>
-        ) : hasExploreReward ? (
+        isExploring ? null : hasExploreReward ? (
           // 숲을 가리키는 말풍선 결과창
           <View
             ref={rewardBubbleRef}

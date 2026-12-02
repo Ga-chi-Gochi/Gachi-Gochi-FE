@@ -11,15 +11,14 @@ import { usePlayState } from '@/components/play-state';
 import { gachiUi, galmuri } from '@/constants/gachi-ui';
 import { uiBongging, uiButtons } from '@/constants/ui-assets';
 import { useResponsive } from '@/hooks/use-responsive';
-import { createBonggingSubmission, submitBonggingCertification } from '@/lib/bongging-certification';
+import { BonggingApiError, bonggingErrorMessage, certifyBongging } from '@/lib/bongging-api';
 import {
   BONGGING_DAILY_LIMIT,
   isBonggingDailyLimitReached,
   markBonggingCertified,
   readBonggingDailyCount,
 } from '@/lib/bongging-daily';
-import { recognitionErrorMessage, recognizeTrash } from '@/lib/bongging-recognition';
-import { localFailureVerification, toBonggingVerification, type BonggingVerification } from '@/lib/bongging-reward';
+import { localFailureVerification, type BonggingVerification } from '@/lib/bongging-reward';
 import { goIslandHome } from '@/lib/go-island-home';
 import { playSound } from '@/lib/sound';
 
@@ -30,9 +29,16 @@ type Recognition = { verification: BonggingVerification } | { error: unknown };
 /** confirm: 인증 확인 → analysis → failure (보상·한도는 홈 위 팝업) */
 type Phase = 'boot' | 'confirm' | 'analysis' | 'failure';
 
-function startRecognition(imageUri: string): Promise<Recognition> {
-  return recognizeTrash(imageUri).then(
-    (items) => ({ verification: toBonggingVerification(items) }),
+// 서버(Supabase)에 사진을 보내 판별·기록·보상 계산까지 한 번에 받는다. Gemini 는 서버가 부른다.
+function startRecognition(pending: NonNullable<ReturnType<typeof usePlayState>['pendingCertification']>): Promise<Recognition> {
+  return certifyBongging({
+    imageUri: pending.imageUri,
+    latitude: pending.latitude,
+    longitude: pending.longitude,
+    locationSource: pending.locationSource,
+    capturedAt: pending.capturedAt,
+  }).then(
+    (verification) => ({ verification }),
     (error: unknown) => ({ error }),
   );
 }
@@ -100,12 +106,18 @@ export default function RecognizeScreen() {
     setVerifying(true);
     setPhase('analysis');
     setAnalysisError(null);
-    recognition.current ??= startRecognition(pendingCertification.imageUri);
+    recognition.current ??= startRecognition(pendingCertification);
     try {
       const outcome = await recognition.current;
       if ('error' in outcome) {
         recognition.current = null;
-        setAnalysisError(recognitionErrorMessage(outcome.error));
+        if (outcome.error instanceof BonggingApiError && outcome.error.code === 'DAILY_LIMIT_EXCEEDED') {
+          // 서버 기준으로도 오늘 횟수를 다 썼다 → 한도 창 (와이어프레임 D15)
+          cancelBonggingCertification();
+          goIslandHome({ bongging: 'limit' });
+          return;
+        }
+        setAnalysisError(bonggingErrorMessage(outcome.error));
         playSound('ui-error');
         setPhase('failure');
         return;
@@ -118,14 +130,7 @@ export default function RecognizeScreen() {
         return;
       }
       try {
-        const submission = createBonggingSubmission({
-          imageUri: pendingCertification.imageUri,
-          fileName: pendingCertification.fileName,
-          latitude: pendingCertification.latitude,
-          longitude: pendingCertification.longitude,
-          locationSource: pendingCertification.locationSource,
-        });
-        await submitBonggingCertification(submission);
+        // 서버에 이미 기록됐다. 폰에는 오늘 횟수와 경험치·성장만 더한다 (게임 상태는 폰 저장 · MVP)
         const count = await markBonggingCertified();
         finishBonggingCertification({
           xp: next.xp,
@@ -139,13 +144,13 @@ export default function RecognizeScreen() {
           count: String(count),
         });
       } catch {
-        setAnalysisError('인증 정보를 만들지 못했어요. 다시 시도해 주세요.');
+        setAnalysisError('인증 결과를 저장하지 못했어요. 다시 시도해 주세요.');
         setPhase('failure');
       }
     } finally {
       setVerifying(false);
     }
-  }, [finishBonggingCertification, pendingCertification, verifying]);
+  }, [cancelBonggingCertification, finishBonggingCertification, pendingCertification, verifying]);
 
   useEffect(() => {
     if (ranRef.current) {
@@ -244,6 +249,24 @@ export default function RecognizeScreen() {
               onCenter={retryCapture}
               accessibilityHint={analysisError ?? verification?.message ?? localFailureVerification.message}
             />
+            {analysisError ? (
+              <View
+                style={{
+                  marginTop: scale(10),
+                  alignSelf: 'center',
+                  maxWidth: popupWidth,
+                  paddingHorizontal: scale(14),
+                  paddingVertical: scale(6),
+                  borderRadius: scale(12),
+                  backgroundColor: gachiUi.beige,
+                  borderWidth: scale(2),
+                  borderColor: gachiUi.ink,
+                }}>
+                <GalmuriText size={12} center>
+                  {analysisError}
+                </GalmuriText>
+              </View>
+            ) : null}
           </View>
         </Pressable>
       ) : null}

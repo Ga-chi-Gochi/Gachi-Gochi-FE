@@ -22,7 +22,7 @@ import { playSound, setMusicLevel } from '@/lib/sound';
 const GAME_HTML = require('@/assets/game/island.html');
 
 /** game:build 후 웹뷰가 옛 HTML 을 붙들지 않게 올린다 */
-const ISLAND_GAME_BUILD = 'shore-lap-1';
+const ISLAND_GAME_BUILD = 'merge-1202-welcome-explore';
 
 /** 바다 기본 색. 게임이 뜨기 전에도 같은 색이 보이게 한다. */
 export const ISLAND_SEA = '#2ca6a4';
@@ -210,7 +210,11 @@ export function IslandGame({
   const placed = play.placed;
   // 탐험 시간이 끝나 보상을 기다리거나 보상 창(알 연출)이 떠 있는 동안 = 찾기 장면
   const exploreFound = !play.isExploring && (Boolean(play.pendingExploreGochiId) || Boolean(play.exploreEggReveal));
-  const exploreGochi = play.isExploring ? play.exploringGochiId : (play.pendingExploreGochiId ?? play.exploringGochiId);
+  const exploreGochiNow = play.isExploring ? play.exploringGochiId : (play.pendingExploreGochiId ?? play.exploringGochiId);
+  // 보상 수령 직후처럼 id 가 잠깐 비면 마지막으로 보낸 고치로 그린다 (없으면 어린 귤새로 떨어진다)
+  const [lastExploreGochi, setLastExploreGochi] = useState<string | null>(null);
+  if (exploreGochiNow && exploreGochiNow !== lastExploreGochi) setLastExploreGochi(exploreGochiNow);
+  const exploreGochi = exploreGochiNow ?? lastExploreGochi;
   const stateJson = useMemo(
     () =>
       JSON.stringify({
@@ -247,6 +251,8 @@ export function IslandGame({
         // 웰컴(preview)·모험 중에는 섬 고치를 숨긴다. 탐험 애니가 떠 있는 동안은 게임이 따로 숨긴다
         hideCreature: preview || (!freezeInitial && play.isExploring),
         noticeEgg: !preview && noticeEgg,
+        // 웰컴(preview): 섬을 화면 가로 가운데에
+        center: preview,
         // 숲 탐험 애니: 탐험 중(intro·loop) → 시간이 끝나 보상 대기·보상 창(found: 찾기·폭죽·이고 기다리기)
         // → 보상 창을 닫으면 null(게임이 떠나기 장면 1회 뒤 정적 숲으로)
         explore:
@@ -255,6 +261,9 @@ export function IslandGame({
                 level: exploreGochiLevel(exploreGochi),
                 character: exploreForestCharacter(exploreGochi),
                 found: exploreFound,
+                // 타이머가 도는 동안만. 게임은 이 시각으로 숲 위에 시간 바를 그린다
+                startedAt: play.isExploring ? (play.exploreStartedAt ?? undefined) : undefined,
+                endsAt: play.isExploring ? (play.exploreEndsAt ?? undefined) : undefined,
               }
             : null,
         wear: freezeInitial
@@ -267,7 +276,9 @@ export function IslandGame({
       noticeEgg,
       petOpen,
       placed,
+      play.exploreEndsAt,
       play.exploreForestUnlocked,
+      play.exploreStartedAt,
       exploreFound,
       exploreGochi,
       play.growthReveal,

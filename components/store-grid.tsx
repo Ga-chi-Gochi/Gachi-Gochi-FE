@@ -3,6 +3,7 @@ import { type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 
 import { GalmuriText } from '@/components/gachi-ui/galmuri-text';
+import { galmuri } from '@/constants/gachi-ui';
 import { KitCard } from '@/components/gachi-ui/wire-kit';
 import { StoreProductArt } from '@/components/store-product-image';
 import { storeWire } from '@/components/store-wire';
@@ -103,7 +104,12 @@ export function StoreGrid({
                   </View>
                 }
                 name={
-                  <GalmuriText size={11} center numberOfLines={1} color={dimmed ? storeWire.sub : storeWire.ink}>
+                  <GalmuriText
+                    size={12}
+                    center
+                    numberOfLines={1}
+                    color={dimmed ? storeWire.sub : storeWire.ink}
+                    style={{ fontFamily: galmuri.bold }}>
                     {product.name}
                   </GalmuriText>
                 }
@@ -135,7 +141,8 @@ function StoreWirePrice({ product }: { product: StoreProduct }) {
   const u = useStoreUnit();
   if (product.kind === 'coin') {
     return (
-      <GalmuriText size={12} center>
+      // 와이어프레임 D20 가격 = 13 · 갈색(#503F2F)
+      <GalmuriText size={13} center color="#503F2F">
         {product.priceLabel}
       </GalmuriText>
     );

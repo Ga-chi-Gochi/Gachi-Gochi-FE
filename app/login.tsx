@@ -51,7 +51,8 @@ export default function LoginScreen() {
         {/* 와이어프레임 D02: 로고 264×88 → 귤새 128 → 입력칸 280×36 두 개 → 자동 로그인 → 버튼 */}
         <Image
           source={uiHud.logo}
-          style={{ width: scale(264), height: scale(88), ...pixelImageStyle }}
+          // 새 로고(12/02, 노션 디자인)는 도트 칸이 고르지 않은 큰 그림이라 부드럽게 줄인다 (pixelated 면 잎·외곽선이 들쭉날쭉)
+          style={{ width: scale(264), height: scale(88) }}
           contentFit="contain"
           accessibilityLabel="가치고치"
         />

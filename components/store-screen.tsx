@@ -294,14 +294,17 @@ function CoinInfo() {
   return (
     <View
       style={{
-        borderWidth: scale(1.5),
-        borderColor: storeWire.line,
+        // 와이어프레임 D20: 상자 y 620 · 높이 72 · 진한 테두리 2, 글자 12 (줄 간격 20)
+        marginTop: scale(14),
+        borderWidth: scale(2),
+        borderColor: storeWire.ink,
         borderRadius: scale(4),
         backgroundColor: '#FCF4E4',
         paddingHorizontal: scale(14),
-        paddingVertical: scale(12),
+        paddingTop: scale(12),
+        paddingBottom: scale(20),
       }}>
-      <GalmuriText size={11} color="#5A4632" style={{ lineHeight: scale(20) }}>
+      <GalmuriText size={12} color="#47372A" style={{ lineHeight: scale(20) }}>
         귤코인은 꾸미기 전용이에요. 귤새와 섬을 키우는 경험치는 걷기·봉그깅 같은 가치 행동으로만 모아요.
       </GalmuriText>
     </View>

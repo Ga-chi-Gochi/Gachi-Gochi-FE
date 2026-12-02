@@ -23,6 +23,7 @@ import {
   exploreCharacterLockReason,
   formatExploreReturnLabel,
   getExploreCharacter,
+  exploreTripDurationMs,
   getExploreCourse,
   getExploreGochi,
   ownedExploreCharacterIds,
@@ -274,8 +275,23 @@ export default function ExploreScreen() {
     [ownedCharacterIds, ownedCharacters],
   );
 
+  /** 이 시간의 코스에 보낼 수 있는 고치가 하나라도 있나 */
+  const courseReachable = (hours: number) =>
+    ownedCharacters.some((entry) => canSendExploreCharacter(entry, ownedCharacterIds, hours));
+  const tutorialCourseStep = tutorialScope === 'explore' && tutorialStep === 'explore-course';
+  /** 지금 고치가 갈 수 있는 가장 긴 코스 안내 (예: '2시간 코스까지'). 제한 없는 고치가 있으면 null */
+  const reachLimitLabel = ownedCharacters.some((entry) => entry.maxHours == null)
+    ? null
+    : ownedCharacters.length > 0
+      ? `${Math.max(...ownedCharacters.map((entry) => entry.maxHours ?? 0))}시간 코스까지`
+      : null;
+
   const onSelectCourse = (courseId: ExploreCourseId) => {
     if (!exploreForestUnlocked || exploreRemaining <= 0 || isExploring || hasExploreReward) {
+      return;
+    }
+    const course = getExploreCourse(courseId);
+    if (tutorialCourseStep && course && !courseReachable(course.hours)) {
       return;
     }
     setSelectedCourseId(courseId);
@@ -311,7 +327,7 @@ export default function ExploreScreen() {
     try {
       const ok = await startExplore({
         gochiId: selectedCharacter.id,
-        durationMs: selectedCourse.durationMs,
+        durationMs: exploreTripDurationMs(selectedCourse, tutorialScope === 'explore'),
       });
       if (ok) {
         if (tutorialScope === 'explore') {
@@ -449,7 +465,10 @@ export default function ExploreScreen() {
                 }}
                 style={{ gap: scale(12) }}>
                 {EXPLORE_COURSES.map((course) => {
-                  const disabled = !exploreForestUnlocked || exploreRemaining <= 0;
+                  // 튜토리얼 중엔 지금 고치가 갈 수 있는 코스만 고른다. 못 가는 코스(어린 귤새 → 8시간)를 고르면
+                  // 다음 단계에서 고치 카드가 잠겨 누를 수 없고, 안내가 화면을 덮어 '건너뛰기'만 남았다.
+                  const tourBlocked = tutorialCourseStep && !courseReachable(course.hours);
+                  const disabled = !exploreForestUnlocked || exploreRemaining <= 0 || tourBlocked;
                   return (
                     <View
                       key={course.id}
@@ -487,6 +506,11 @@ export default function ExploreScreen() {
                         <GalmuriText size={11} color={WIRE_SUB}>
                           {course.hours}시간 · 알 {course.eggChance}% / {course.itemLabel} {course.itemChance}%
                         </GalmuriText>
+                        {tourBlocked && reachLimitLabel ? (
+                          <GalmuriText size={10} color={WIRE_SUB}>
+                            지금 고치는 {reachLimitLabel}
+                          </GalmuriText>
+                        ) : null}
                         <View style={{ flex: 1, alignItems: 'flex-end', justifyContent: 'flex-end' }}>
                           <WireSmallButton label="선택" disabled={disabled} onPress={() => onSelectCourse(course.id)} />
                         </View>
@@ -675,9 +699,9 @@ export default function ExploreScreen() {
         <TutorialOverlay
           step={3}
           total={EXPLORE_TOUR_TOTAL}
-          title="어디로 보낼까요?"
-          body="시간이 길수록 알을 가져올 확률이 높아져요. 원하는 코스의 선택을 눌러 보세요."
-          hint="코스를 골라 보세요"
+          title="어디로 보낼거우꽈"
+          body="시간이 길수록 알 가져올 확률이 높아짐수다. 원하는 코스 선택 눌러 봅서."
+          hint="코스를 골라 봅서"
           placement="below"
           align="center"
           hole={courseHole ? () => courseHole : undefined}
@@ -691,9 +715,9 @@ export default function ExploreScreen() {
         <TutorialOverlay
           step={4}
           total={EXPLORE_TOUR_TOTAL}
-          title="누구를 보낼까요?"
-          body="성장한 캐릭터일수록 더 긴 코스에 갈 수 있어요. 보낼 캐릭터를 눌러 보세요."
-          hint="캐릭터를 골라 보세요"
+          title="누구를 보낼거우꽈"
+          body="자란 고치일수록 더 긴 코스에 갈 수 이서. 보낼 고치 눌러 봅서."
+          hint="고치를 골라 봅서"
           placement="below"
           align="center"
           hole={characterHole ? () => characterHole : undefined}
@@ -708,8 +732,8 @@ export default function ExploreScreen() {
           step={5}
           total={EXPLORE_TOUR_TOTAL}
           title="모험을 보내 봅서"
-          body="모험 보내기를 누르면 고치가 떠나요. 시간이 지나면 섬으로 돌아와 알을 줄 수 있어요."
-          hint="모험 보내기를 눌러 보세요"
+          body="모험 보내기 눌러그넹 고치가 떠남수다. 시간이 지나민 섬으로 돌아왕 알을 줌수다."
+          hint="모험 보내기를 눌러 봅서"
           placement="above"
           align="center"
           hole={sendHole ? () => sendHole : undefined}
@@ -724,7 +748,7 @@ export default function ExploreScreen() {
           step={7}
           total={EXPLORE_TOUR_TOTAL}
           title="고치가 돌아왔수다!"
-          body="고치가 숲에서 무언가를 찾아왔어요. 다음을 눌러 받아 봅서를 확인해 보세요."
+          body="고치가 숲에서 무언가 찾아왕마씸. 다음 눌러그넹 받아 봅서 확인하주."
           placement="center"
           primary={{
             label: '다음',
@@ -747,8 +771,8 @@ export default function ExploreScreen() {
           step={8}
           total={EXPLORE_TOUR_TOTAL}
           title="받아 봅서!"
-          body="받아 봅서를 누르면 고치가 가져온 걸 확인할 수 있어요."
-          hint="받아 봅서를 눌러 보세요"
+          body="받아 봅서 눌러그넹 고치가 가져온 걸 확인함수다."
+          hint="받아 봅서를 눌러 봅서"
           placement="above"
           align="center"
           hole={claimHole ? () => claimHole : undefined}

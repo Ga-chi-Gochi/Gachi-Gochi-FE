@@ -60,6 +60,8 @@ export type PendingBonggingCertification = {
   latitude: number | null;
   longitude: number | null;
   locationSource: BonggingLocationSource;
+  /** 사진을 찍은 시각(ISO). 사진 정보(EXIF)에 없으면 null */
+  capturedAt?: string | null;
 };
 
 export type GrowthRevealState = {

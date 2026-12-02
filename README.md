@@ -154,7 +154,6 @@ iOS HealthKit · Android Health Connect (웹·미지원 기기는 안내).
 </p>
 
 <p>
-<img src="docs/screenshots/app/20-bong-levelup.png" width="200" alt="봉그깅 보상 · 성장" />
 <img src="docs/screenshots/app/21-bong-xp.png" width="200" alt="봉그깅 XP 보상" />
 </p>
 
@@ -171,6 +170,7 @@ XP가 차면 화산재 연출 후 섬이 넓어집니다 (동쪽 → 서쪽 숲 
 </p>
 
 <p>
+<img src="docs/screenshots/app/20-bong-levelup.png" width="200" alt="Lv.2 새싹 → Lv.4 가치고치 진화" />
 <img src="docs/screenshots/app/11-walk-expand-ready.png" width="200" alt="섬 확장 준비" />
 <img src="docs/screenshots/app/22-expand-transition.png" width="200" alt="섬 확장 연출" />
 <img src="docs/screenshots/app/23-island-expanded.png" width="200" alt="확장된 섬" />

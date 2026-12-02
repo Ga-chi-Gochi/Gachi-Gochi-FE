@@ -275,8 +275,23 @@ export default function ExploreScreen() {
     [ownedCharacterIds, ownedCharacters],
   );
 
+  /** 이 시간의 코스에 보낼 수 있는 고치가 하나라도 있나 */
+  const courseReachable = (hours: number) =>
+    ownedCharacters.some((entry) => canSendExploreCharacter(entry, ownedCharacterIds, hours));
+  const tutorialCourseStep = tutorialScope === 'explore' && tutorialStep === 'explore-course';
+  /** 지금 고치가 갈 수 있는 가장 긴 코스 안내 (예: '2시간 코스까지'). 제한 없는 고치가 있으면 null */
+  const reachLimitLabel = ownedCharacters.some((entry) => entry.maxHours == null)
+    ? null
+    : ownedCharacters.length > 0
+      ? `${Math.max(...ownedCharacters.map((entry) => entry.maxHours ?? 0))}시간 코스까지`
+      : null;
+
   const onSelectCourse = (courseId: ExploreCourseId) => {
     if (!exploreForestUnlocked || exploreRemaining <= 0 || isExploring || hasExploreReward) {
+      return;
+    }
+    const course = getExploreCourse(courseId);
+    if (tutorialCourseStep && course && !courseReachable(course.hours)) {
       return;
     }
     setSelectedCourseId(courseId);
@@ -450,7 +465,10 @@ export default function ExploreScreen() {
                 }}
                 style={{ gap: scale(12) }}>
                 {EXPLORE_COURSES.map((course) => {
-                  const disabled = !exploreForestUnlocked || exploreRemaining <= 0;
+                  // 튜토리얼 중엔 지금 고치가 갈 수 있는 코스만 고른다. 못 가는 코스(어린 귤새 → 8시간)를 고르면
+                  // 다음 단계에서 고치 카드가 잠겨 누를 수 없고, 안내가 화면을 덮어 '건너뛰기'만 남았다.
+                  const tourBlocked = tutorialCourseStep && !courseReachable(course.hours);
+                  const disabled = !exploreForestUnlocked || exploreRemaining <= 0 || tourBlocked;
                   return (
                     <View
                       key={course.id}
@@ -488,6 +506,11 @@ export default function ExploreScreen() {
                         <GalmuriText size={11} color={WIRE_SUB}>
                           {course.hours}시간 · 알 {course.eggChance}% / {course.itemLabel} {course.itemChance}%
                         </GalmuriText>
+                        {tourBlocked && reachLimitLabel ? (
+                          <GalmuriText size={10} color={WIRE_SUB}>
+                            지금 고치는 {reachLimitLabel}
+                          </GalmuriText>
+                        ) : null}
                         <View style={{ flex: 1, alignItems: 'flex-end', justifyContent: 'flex-end' }}>
                           <WireSmallButton label="선택" disabled={disabled} onPress={() => onSelectCourse(course.id)} />
                         </View>

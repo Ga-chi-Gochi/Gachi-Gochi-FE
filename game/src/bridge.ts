@@ -23,6 +23,8 @@ export type GameState = {
   hideCreature?: boolean;
   /** 온보딩 스토리: 알 주변에 느낌표 강조 이펙트를 켠다 */
   noticeEgg?: boolean;
+  /** 웰컴: 섬을 화면 가로 가운데에 (홈 자리는 HUD·나침반 때문에 오른쪽으로 치우쳐 있다). 크기·세로 자리는 홈과 같다 */
+  center?: boolean;
   /** level·character 는 모험 보내기에서 고른 고치. 탐험 중에만 숲 애니로 보인다 */
   /** found: 탐험 시간이 끝남 → 찾기(폭죽) 장면, 보상 창을 닫을 때까지 물건을 이고 기다림 */
   /** startedAt·endsAt: 숲에 들어간 뒤의 타이머. 바는 이 시각으로 숲 위에 그린다 */

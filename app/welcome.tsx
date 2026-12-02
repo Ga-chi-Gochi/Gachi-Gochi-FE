@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AssetImageButton } from '@/components/gachi-ui/asset-image-button';
@@ -19,8 +19,6 @@ function enterIsland() {
   }
   router.replace(ISLAND_HOME);
 }
-
-const pixelImageStyle = Platform.OS === 'web' ? ({ imageRendering: 'pixelated' } as const) : undefined;
 
 /** 와이어프레임 스플래시/웰컴 — 홈과 같은 Phaser 섬(파도)을 배경으로 쓴다 */
 export default function WelcomeScreen() {
@@ -58,7 +56,8 @@ export default function WelcomeScreen() {
           {/* 로고는 자체 외곽선이 있고, 부제만 글자 바깥을 얇게 감싼다 */}
           <Image
             source={uiHud.logo}
-            style={{ width: scale(264), height: scale(88), ...pixelImageStyle }}
+            // 새 로고(12/02, 노션 디자인)는 도트 칸이 고르지 않은 큰 그림이라 부드럽게 줄인다 (pixelated 면 잎·외곽선이 들쭉날쭉)
+            style={{ width: scale(264), height: scale(88) }}
             contentFit="contain"
             accessibilityLabel="가치고치"
           />

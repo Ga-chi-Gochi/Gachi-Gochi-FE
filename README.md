@@ -35,8 +35,9 @@ git config --global core.autocrlf false
 
 `.env.example`을 `.env`로 복사해 값을 채웁니다. 앱에 들어갈 값은 `EXPO_PUBLIC_`로 시작합니다. `.env`는 커밋하지 않습니다.
 
-- `EXPO_PUBLIC_API_URL` — API 베이스 (서버 연동 시)
-- `EXPO_PUBLIC_GEMINI_API_KEY` — 봉그깅 판별 테스트용 (클라 노출됨 · 운영은 서버 키 사용)
+- `EXPO_PUBLIC_SUPABASE_URL` · `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — 백엔드(Supabase). 봉그깅 사진을 서버로 보내면 서버가 Gemini로 판별한다 (Gemini 키는 서버에만). 키는 백엔드 담당에게 받는다
+- `EXPO_PUBLIC_API_URL` — 걷기·탐험 API (정식 출시 때. MVP에서는 비움)
+- EAS 빌드(APK)·Vercel(웹)은 `.env` 를 올리지 않으므로 같은 두 값을 각각 EAS 환경 변수·Vercel 환경 변수에 넣는다
 
 ### 실행
 

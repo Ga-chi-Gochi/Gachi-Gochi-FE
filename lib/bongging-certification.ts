@@ -1,36 +1,6 @@
-export const BONGGING_CERTIFICATION_PATH = '/bongging/certifications';
+// 봉그깅 인증 요청에 싣는 사진 정보 도우미. 서버로 보내는 일은 lib/bongging-api.ts 가 한다.
 
 export type BonggingLocationSource = 'exif' | 'device' | 'none';
-
-export type BonggingCertificationFields = {
-  imageUri: string;
-  fileName: string;
-  mimeType: string;
-  latitude: number | null;
-  longitude: number | null;
-  locationSource: BonggingLocationSource;
-  capturedAt: string;
-};
-
-export type BonggingSubmission = {
-  form: FormData;
-  fields: BonggingCertificationFields;
-};
-
-type CreateBonggingSubmissionInput = {
-  imageUri: string;
-  fileName?: string | null;
-  latitude: number | null;
-  longitude: number | null;
-  locationSource: BonggingLocationSource;
-  capturedAt?: string;
-};
-
-type ImageFilePart = {
-  uri: string;
-  name: string;
-  type: string;
-};
 
 export function readGpsFromExif(exif: unknown): { latitude: number; longitude: number } | null {
   const record = asRecord(exif);
@@ -55,55 +25,29 @@ function coordinatesFrom(source: Record<string, unknown> | null): { latitude: nu
   return { latitude, longitude };
 }
 
-export function createBonggingSubmission(input: CreateBonggingSubmissionInput): BonggingSubmission {
-  const file = imageFilePart(input.imageUri, input.fileName);
-  const fields: BonggingCertificationFields = {
-    imageUri: input.imageUri,
-    fileName: file.name,
-    mimeType: file.type,
-    latitude: input.latitude,
-    longitude: input.longitude,
-    locationSource: input.locationSource,
-    capturedAt: input.capturedAt ?? new Date().toISOString(),
-  };
-  const form = new FormData();
-  form.append('image', file as unknown as Blob);
-  form.append('capturedAt', fields.capturedAt);
-  form.append('locationSource', fields.locationSource);
-  if (fields.latitude != null && fields.longitude != null) {
-    form.append('latitude', String(fields.latitude));
-    form.append('longitude', String(fields.longitude));
+// 사진 정보(EXIF)의 촬영 시각 → ISO 문자열. 시간대가 없으면 폰 시간대로 본다. 없거나 이상하면 null.
+export function readCapturedAtFromExif(exif: unknown): string | null {
+  const record = asRecord(exif);
+  if (!record) {
+    return null;
   }
-
-  return { form, fields };
-}
-
-export function submitBonggingCertification(submission: BonggingSubmission): Promise<{ ok: true; mode: 'local' }> {
-  if (__DEV__) {
-    console.log('[bongging] certification', {
-      path: BONGGING_CERTIFICATION_PATH,
-      latitude: submission.fields.latitude,
-      longitude: submission.fields.longitude,
-      locationSource: submission.fields.locationSource,
-      capturedAt: submission.fields.capturedAt,
-      image: submission.fields.fileName,
-    });
+  const nested = asRecord(record['{Exif}']) ?? asRecord(record.Exif);
+  const raw = [nested?.DateTimeOriginal, record.DateTimeOriginal, nested?.DateTimeDigitized, record.DateTime].find(
+    (value): value is string => typeof value === 'string',
+  );
+  const match = raw?.match(/^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/);
+  if (!match) {
+    return null;
   }
-
-  return Promise.resolve({ ok: true, mode: 'local' });
-}
-
-function imageFilePart(uri: string, fileName?: string | null): ImageFilePart {
-  const fallbackName = fileNameFromUri(uri) ?? 'bongging.jpg';
-  const name = fileName?.includes('.') ? fileName : fallbackName;
-  const extension = name.split('.').pop()?.toLowerCase();
-  const type = extension === 'png' ? 'image/png' : extension === 'heic' || extension === 'heif' ? 'image/heic' : 'image/jpeg';
-  return { uri, name, type };
-}
-
-function fileNameFromUri(uri: string): string | null {
-  const name = uri.split('?')[0]?.split('/').pop();
-  return name?.includes('.') ? name : null;
+  const [, y, mo, d, h, mi, se] = match.map(Number);
+  const offsetRaw = [nested?.OffsetTimeOriginal, record.OffsetTimeOriginal].find(
+    (value): value is string => typeof value === 'string',
+  );
+  const offset = offsetRaw?.match(/^([+-])(\d{2}):(\d{2})$/);
+  const date = offset
+    ? new Date(Date.UTC(y, mo - 1, d, h, mi, se) - (offset[1] === '-' ? -1 : 1) * (Number(offset[2]) * 60 + Number(offset[3])) * 60000)
+    : new Date(y, mo - 1, d, h, mi, se);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {

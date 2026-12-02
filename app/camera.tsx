@@ -20,7 +20,8 @@ import { palette } from '@/constants/palette';
 import { uiButtons, uiCamera } from '@/constants/ui-assets';
 import { useResponsive } from '@/hooks/use-responsive';
 import { isBonggingDailyLimitReached } from '@/lib/bongging-daily';
-import { confirmOfflineCertification } from '@/lib/confirm-offline-certification';
+import { readCapturedAtFromExif } from '@/lib/bongging-certification';
+import { canReachServer } from '@/lib/confirm-offline-certification';
 import { resolveBonggingLocation } from '@/lib/resolve-bongging-location';
 import { goIslandHome } from '@/lib/go-island-home';
 
@@ -162,7 +163,13 @@ export default function CameraScreen() {
         warnMissingPhoto();
         return;
       }
-      await certifyPhoto({ uri: photo.uri, exif: photo.exif, fileName: 'bongging.jpg' });
+      await certifyPhoto({
+        uri: photo.uri,
+        exif: photo.exif,
+        fileName: 'bongging.jpg',
+        // 방금 찍은 사진이라 사진 정보에 시각이 없으면 지금 시각
+        capturedAt: readCapturedAtFromExif(photo.exif) ?? new Date().toISOString(),
+      });
     } catch {
       setNotice('사진을 찍지 못했어요. 다시 시도해 주세요.');
     } finally {
@@ -187,7 +194,12 @@ export default function CameraScreen() {
         warnMissingPhoto();
         return;
       }
-      await certifyPhoto({ uri: asset.uri, exif: asset.exif, fileName: asset.fileName });
+      await certifyPhoto({
+        uri: asset.uri,
+        exif: asset.exif,
+        fileName: asset.fileName,
+        capturedAt: readCapturedAtFromExif(asset.exif),
+      });
     } catch {
       setNotice('갤러리에서 사진을 불러오지 못했어요.');
     } finally {
@@ -199,7 +211,12 @@ export default function CameraScreen() {
     Alert.alert('사진이 필요해요', '쓰레기를 찍거나 갤러리에서 골라야 인증 화면으로 넘어갈 수 있어요.');
   }
 
-  async function certifyPhoto(photo: { uri: string; exif?: unknown; fileName?: string | null }) {
+  async function certifyPhoto(photo: {
+    uri: string;
+    exif?: unknown;
+    fileName?: string | null;
+    capturedAt: string | null;
+  }) {
     if (await isBonggingDailyLimitReached()) {
       stageBonggingCertification({
         imageUri: photo.uri,
@@ -218,8 +235,9 @@ export default function CameraScreen() {
         return;
       }
 
-      const proceedOffline = await confirmOfflineCertification();
-      if (!proceedOffline) {
+      // 판별은 서버가 하므로 인터넷이 없으면 인증할 수 없다
+      if (!(await canReachServer())) {
+        setNotice('인터넷에 연결해야 인증할 수 있어요.');
         return;
       }
 
@@ -229,6 +247,7 @@ export default function CameraScreen() {
         latitude: location.status === 'coordinates' ? location.latitude : null,
         longitude: location.status === 'coordinates' ? location.longitude : null,
         locationSource: location.status === 'coordinates' ? location.source : 'none',
+        capturedAt: photo.capturedAt,
       });
       router.push('/recognize');
     } catch {

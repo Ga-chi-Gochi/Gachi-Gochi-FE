@@ -1,6 +1,6 @@
 # 가치고치 (Gachi Gochi)
 
-걸음과 쓰레기 줍기(봉그깅)로 **귤새(고치)**를 키우는 제주·픽셀 감성 모바일 앱입니다.  
+걸음과 쓰레기 줍기(봉그깅)로 고치를 키우는 제주·픽셀 감성 모바일 앱입니다.  
 섬에서 고치를 돌보고, 걷기로 귤·경험치를 모으며, 봉그깅으로 인증하고, XP가 쌓이면 섬이 넓어집니다.
 
 ---
@@ -90,32 +90,33 @@ Expo SDK 58 · Expo Router · Phaser 섬 · 픽셀 UI
 ## 앱 기능
 
 성장·보상 데이터는 현재 **기기 로컬(AsyncStorage)** 에 저장됩니다.  
-흐름: 웰컴 → 온보딩 → 가치 실천(걷기·봉그깅) → 섬 확장 · 모험 · 도감 · 상점 · 진화
+흐름: 웰컴 → 온보딩 → 튜토리얼 → 가치 실천(걷기·봉그깅) → 성장·섬 확장 · 모험 · 상점 · 도감 · 진화
 
-> 스크린샷은 실제 기기(iOS) 화면 녹화에서 캡처했습니다. (`docs/screenshots/app/`)
+> 스크린샷은 최신 시연 영상(iOS 실기기)에서 캡처했습니다. (`docs/screenshots/demo/`)
 
 ### 1. 시작 · 온보딩
 
-웰컴에서 `들어가게`로 시작합니다. 섬에 도착한 알에게 인사하고 이름을 지어 줍니다.  
+웰컴에서 `들어가게`로 시작합니다. 알에게 인사하고 이름을 지어 줍니다.  
 (지금은 `AUTH_ENABLED=false`라 로그인 없이 바로 섬으로 들어갑니다.)
 
 <p>
-<img src="docs/screenshots/app/01-welcome.png" width="200" alt="웰컴" />
-<img src="docs/screenshots/app/02-island-arrive.png" width="200" alt="섬 도착" />
-<img src="docs/screenshots/app/03-egg-intro.png" width="200" alt="알 인사" />
-<img src="docs/screenshots/app/04-egg-name.png" width="200" alt="알 이름 짓기" />
+<img src="docs/screenshots/demo/01-welcome.png" width="200" alt="웰컴" />
+<img src="docs/screenshots/demo/02-egg-intro.png" width="200" alt="알 인사" />
+<img src="docs/screenshots/demo/03-egg-name.png" width="200" alt="알 이름 짓기" />
 </p>
 
 ### 2. 튜토리얼
 
-처음 한 번, 메뉴 · 나침반 · 가치 실천을 하나씩 짚어 줍니다.
+처음 한 번, 앞으로 할 수 있는 일 · 나침반 · 봉그깅 · 걷기 · 성장을 하나씩 짚어 줍니다.
 
 <p>
-<img src="docs/screenshots/app/05-tutorial-menu.png" width="200" alt="메뉴 안내" />
-<img src="docs/screenshots/app/06-tutorial-compass.png" width="200" alt="나침반 안내" />
+<img src="docs/screenshots/demo/04-tutorial-guide.png" width="200" alt="할 수 있는 일 안내" />
+<img src="docs/screenshots/demo/05-tutorial-compass.png" width="200" alt="나침반 안내" />
+<img src="docs/screenshots/demo/06-tutorial-bong.png" width="200" alt="봉그깅 안내" />
+<img src="docs/screenshots/demo/07-tutorial-walk.png" width="200" alt="걷기 안내" />
 </p>
 
-### 3. 섬 홈
+### 3. 섬 홈 · 메뉴
 
 고치가 사는 Phaser 섬이 메인입니다. 핀치 줌·패닝으로 섬을 둘러보고 고치를 탭할 수 있습니다.
 
@@ -126,9 +127,12 @@ Expo SDK 58 · Expo Router · Phaser 섬 · 픽셀 UI
 | 오른쪽 아래 | 나침반 → **가치 실천**(걷기 / 봉그깅) |
 | 섬 | 핀치 줌·패닝, 고치 탭, XP로 구역 확장 |
 
+메뉴에서 내 정보 · 알림 설정 · 도움말 · 로그아웃과 배경음 · 효과음을 켜고 끌 수 있습니다.
+
 <p>
-<img src="docs/screenshots/app/41-home.png" width="200" alt="섬 홈" />
-<img src="docs/screenshots/app/42-home-zoom.png" width="200" alt="섬 확대" />
+<img src="docs/screenshots/demo/13-home-sprout.png" width="200" alt="섬 홈" />
+<img src="docs/screenshots/demo/30-home-menu.png" width="200" alt="메뉴 · 소리 설정" />
+<img src="docs/screenshots/demo/44-home-zoom.png" width="200" alt="섬 확대" />
 </p>
 
 ### 4. 걷기
@@ -137,55 +141,58 @@ Expo SDK 58 · Expo Router · Phaser 섬 · 픽셀 UI
 iOS HealthKit · Android Health Connect (웹·미지원 기기는 안내).
 
 <p>
-<img src="docs/screenshots/app/07-health-permission.png" width="200" alt="건강 데이터 권한" />
-<img src="docs/screenshots/app/08-walk-guide.png" width="200" alt="걷기 안내" />
-<img src="docs/screenshots/app/09-walk-main.png" width="200" alt="걷기 화면" />
-<img src="docs/screenshots/app/10-walk-reward.png" width="200" alt="걷기 보상" />
+<img src="docs/screenshots/demo/08-health-permission.png" width="200" alt="건강 데이터 권한" />
+<img src="docs/screenshots/demo/09-walk-intro.png" width="200" alt="걷기 첫 안내" />
+<img src="docs/screenshots/demo/14-walk-guide.png" width="200" alt="걷기 보상 안내" />
+<img src="docs/screenshots/demo/15-walk-reward.png" width="200" alt="걷기 보상" />
 </p>
 
-### 5. 봉그깅
+### 5. 성장 · 진화
 
-카메라(또는 갤러리)로 쓰레기 인증 · Gemini 판별 · 하루 **3회**.
+걷기·봉그깅으로 쌓인 XP로 `Lv.1 알 → Lv.2 새싹 → Lv.3 성장 → Lv.4 가치고치`로 자랍니다.
 
 <p>
-<img src="docs/screenshots/app/16-bong-camera-permission.png" width="200" alt="카메라 권한" />
-<img src="docs/screenshots/app/17-bong-camera.png" width="200" alt="봉그깅 카메라" />
-<img src="docs/screenshots/app/18-bong-verify.png" width="200" alt="봉그깅 확인" />
-<img src="docs/screenshots/app/19-bong-loading.png" width="200" alt="봉그깅 판별 중" />
+<img src="docs/screenshots/demo/10-egg-stage.png" width="200" alt="알 성장" />
+<img src="docs/screenshots/demo/11-sprout-evolve.png" width="200" alt="새싹으로 진화" />
+<img src="docs/screenshots/demo/12-growth-guide.png" width="200" alt="성장 안내" />
+<img src="docs/screenshots/demo/16-evolve-lv3.png" width="200" alt="Lv.3 성장" />
 </p>
 
 <p>
-<img src="docs/screenshots/app/21-bong-xp.png" width="200" alt="봉그깅 XP 보상" />
+<img src="docs/screenshots/demo/40-evolve-lv4.png" width="200" alt="Lv.4 진화 연출" />
+<img src="docs/screenshots/demo/41-gochi-awake.png" width="200" alt="가치고치 완성" />
 </p>
 
-### 6. 성장 · 진화 · 섬 확장
+### 6. 섬 확장
 
-걷기·봉그깅으로 쌓인 XP로 `Lv.1 알 → Lv.2 새싹 → … → Lv.4 가치고치`로 자랍니다.  
 XP가 차면 화산재 연출 후 섬이 넓어집니다 (동쪽 → 서쪽 숲 → 북쪽 → 남쪽). `Lv.4` 이후엔 섬을 마음껏 꾸밀 수 있습니다.
 
 <p>
-<img src="docs/screenshots/app/12-hatch-egg.png" width="200" alt="알 성장" />
-<img src="docs/screenshots/app/13-hatch-crack.png" width="200" alt="알이 깨지는 중" />
-<img src="docs/screenshots/app/14-hatch-sprout.png" width="200" alt="새싹 진화" />
-<img src="docs/screenshots/app/15-gochi-awake.png" width="200" alt="고치 깨어남" />
+<img src="docs/screenshots/demo/17-island-lv3.png" width="200" alt="확장 전 섬" />
+<img src="docs/screenshots/demo/18-island-expanded.png" width="200" alt="확장된 섬" />
 </p>
+
+### 7. 봉그깅
+
+카메라(또는 갤러리)로 쓰레기 인증 · 서버(Supabase)가 Gemini로 판별 · 하루 **3회**.  
+찍은 사진은 확인 화면에서 틀에 넣어 보여주고, `인증허게`를 누르면 판별합니다.
 
 <p>
-<img src="docs/screenshots/app/20-bong-levelup.png" width="200" alt="Lv.2 새싹 → Lv.4 가치고치 진화" />
-<img src="docs/screenshots/app/11-walk-expand-ready.png" width="200" alt="섬 확장 준비" />
-<img src="docs/screenshots/app/22-expand-transition.png" width="200" alt="섬 확장 연출" />
-<img src="docs/screenshots/app/23-island-expanded.png" width="200" alt="확장된 섬" />
+<img src="docs/screenshots/demo/19-bong-camera-permission.png" width="200" alt="카메라 권한" />
+<img src="docs/screenshots/demo/20-bong-camera.png" width="200" alt="봉그깅 카메라" />
+<img src="docs/screenshots/demo/21-bong-confirm.png" width="200" alt="사진 확인" />
+<img src="docs/screenshots/demo/22-bong-loading.png" width="200" alt="판별 중" />
 </p>
 
-### 7. 모험 보내기
+### 8. 모험 보내기
 
 서쪽 숲 해금 후 모험 가능 · 하루 **3회**. 고치를 보내면 섬 숲 위에 남은 시간이 표시되고, 돌아오면 보상을 받습니다.
 
 <p>
-<img src="docs/screenshots/app/24-explore-open.png" width="200" alt="탐험 열림" />
-<img src="docs/screenshots/app/25-explore-forest-guide.png" width="200" alt="숲 안내" />
-<img src="docs/screenshots/app/26-explore-course.png" width="200" alt="모험 코스 선택" />
-<img src="docs/screenshots/app/27-explore-select-gochi.png" width="200" alt="보낼 고치 선택" />
+<img src="docs/screenshots/demo/23-explore-open.png" width="200" alt="탐험 열림" />
+<img src="docs/screenshots/demo/24-explore-forest-guide.png" width="200" alt="숲 안내" />
+<img src="docs/screenshots/demo/25-explore-course.png" width="200" alt="모험 코스 선택" />
+<img src="docs/screenshots/demo/26-explore-select-gochi.png" width="200" alt="보낼 고치 선택" />
 </p>
 
 | 코스 | 시간 | 보상 예시 |
@@ -195,19 +202,9 @@ XP가 차면 화산재 연출 후 섬이 넓어집니다 (동쪽 → 서쪽 숲 
 | 귤꽃 과수원 | 8시간 | 알 / 귤꽃 |
 
 <p>
-<img src="docs/screenshots/app/28-explore-tutorial.png" width="200" alt="모험 안내" />
-<img src="docs/screenshots/app/29-explore-return.png" width="200" alt="모험 귀환" />
-<img src="docs/screenshots/app/30-explore-reward.png" width="200" alt="모험 보상" />
-<img src="docs/screenshots/app/31-island-after-explore.png" width="200" alt="모험 후 섬" />
-</p>
-
-### 8. 도감
-
-발견한 귤새·생물을 수집 · 미발견은 실루엣.
-
-<p>
-<img src="docs/screenshots/app/39-collection.png" width="200" alt="도감 목록" />
-<img src="docs/screenshots/app/40-collection-detail.png" width="200" alt="도감 상세" />
+<img src="docs/screenshots/demo/27-explore-tutorial.png" width="200" alt="모험 안내" />
+<img src="docs/screenshots/demo/28-explore-sent.png" width="200" alt="모험 출발" />
+<img src="docs/screenshots/demo/29-explore-reward.png" width="200" alt="모험 보상" />
 </p>
 
 ### 9. 상점 · 꾸미기
@@ -215,16 +212,27 @@ XP가 차면 화산재 연출 후 섬이 넓어집니다 (동쪽 → 서쪽 숲 
 귤로 캐릭터(모자·선글라스·리본)와 섬(식물·조각상) 꾸미기 · 귤코인 IAP 탭은 준비 중.
 
 <p>
-<img src="docs/screenshots/app/32-shop.png" width="200" alt="상점" />
-<img src="docs/screenshots/app/33-shop-equip-confirm.png" width="200" alt="착용 안내" />
-<img src="docs/screenshots/app/34-shop-buy.png" width="200" alt="구매 확인" />
-<img src="docs/screenshots/app/35-shop-dressed.png" width="200" alt="착용된 모습" />
+<img src="docs/screenshots/demo/31-shop-buy.png" width="200" alt="구매 확인" />
+<img src="docs/screenshots/demo/32-shop-bought.png" width="200" alt="구매 완료" />
+<img src="docs/screenshots/demo/33-shop-ribbon.png" width="200" alt="리본 착용 확인" />
+<img src="docs/screenshots/demo/34-shop-dressed.png" width="200" alt="착용한 모습" />
 </p>
 
 <p>
-<img src="docs/screenshots/app/36-decor-map.png" width="200" alt="섬 꾸미기 위치 선택" />
-<img src="docs/screenshots/app/37-decor-items.png" width="200" alt="섬 꾸미기 아이템" />
-<img src="docs/screenshots/app/38-decor-place.png" width="200" alt="섬 꾸미기 배치" />
+<img src="docs/screenshots/demo/35-decor-map.png" width="200" alt="섬 꾸미기 위치 선택" />
+<img src="docs/screenshots/demo/36-decor-select.png" width="200" alt="섬 꾸미기 아이템" />
+<img src="docs/screenshots/demo/37-decor-place.png" width="200" alt="섬 꾸미기 배치" />
+<img src="docs/screenshots/demo/38-island-decorated.png" width="200" alt="꾸민 섬" />
+</p>
+
+### 10. 도감
+
+발견한 귤새·생물을 수집 · 미발견은 실루엣.
+
+<p>
+<img src="docs/screenshots/demo/39-collection-detail.png" width="200" alt="새싹 도감 상세" />
+<img src="docs/screenshots/demo/42-collection-list.png" width="200" alt="도감 목록" />
+<img src="docs/screenshots/demo/43-collection-detail-adult.png" width="200" alt="가치고치 도감 상세" />
 </p>
 
 ---

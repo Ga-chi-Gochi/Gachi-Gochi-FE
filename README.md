@@ -239,6 +239,7 @@ XP가 차면 화산재 연출 후 섬이 넓어집니다 (동쪽 → 서쪽 숲 
 <img src="docs/screenshots/demo/37-decor-place.png" width="200" alt="섬 꾸미기 배치" />
 <img src="docs/screenshots/demo/54-shop-coin.png" width="200" alt="귤코인 사기 탭" />
 <img src="docs/screenshots/demo/38-island-decorated.png" width="200" alt="꾸민 섬" />
+<img src="docs/screenshots/demo/56-island-zoom-gochi.png" width="200" alt="확대해서 보는 꾸민 고치" />
 </p>
 
 ### 10. 도감
@@ -248,8 +249,8 @@ XP가 차면 화산재 연출 후 섬이 넓어집니다 (동쪽 → 서쪽 숲 
 <p>
 <img src="docs/screenshots/demo/55-collection-select.png" width="200" alt="도감 · 캐릭터 선택" />
 <img src="docs/screenshots/demo/39-collection-detail.png" width="200" alt="새싹 도감 상세" />
-<img src="docs/screenshots/demo/42-collection-list.png" width="200" alt="도감 목록" />
 <img src="docs/screenshots/demo/43-collection-detail-adult.png" width="200" alt="가치고치 도감 상세" />
+<img src="docs/screenshots/demo/42-collection-list.png" width="200" alt="도감 목록" />
 </p>
 
 ---

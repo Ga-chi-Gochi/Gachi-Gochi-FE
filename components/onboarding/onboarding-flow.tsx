@@ -280,11 +280,11 @@ export function OnboardingFlow({ initialName = '', onDone, onEggNotice, islandRe
           contentTop={contentTop}
           padBottom={padBottom}
           title="알은 영 키울 수 있어마씸"
-          body="가치를 실천행 경험치를 모으민 알이 깨어나고 섬도 넓어지주게"
+          body="가치를 실천행 경험치를 모으민 알이 깨어나고 섬도 넓어져마씸"
           rows={[
-            { icon: WALK, title: '걸으민 경험치가 쌓이주게' },
-            { icon: BONGGING, title: '봉가도 경험치가 쌓이주게' },
-            { icon: LOCAL_SHOP, title: '상점에서 귤코인 사용행 꾸밀 수도 있주게' },
+            { icon: WALK, title: '걸으민 경험치가 쌓여마씸' },
+            { icon: BONGGING, title: '봉가도 경험치가 쌓여마씸' },
+            { icon: LOCAL_SHOP, title: '상점에서 귤코인 사용행 꾸밀 수도 이서마씸' },
           ]}
           onNext={() => finish(name)}
         />
@@ -307,7 +307,7 @@ export function OnboardingFlow({ initialName = '', onDone, onEggNotice, islandRe
           index={index}
           total={PAGE_COUNT}
           tone={headerTone}
-          closeLabel="건너뛰기"
+          closeLabel="넘어가게"
           onClose={() => finish(index === 0 ? null : name)}
         />
       </View>
@@ -374,10 +374,10 @@ function EggStep({
           <Enter active={active} distance={18} hideUntilActive>
             <GuideSpeech>
               <GalmuriText size={16} bold center style={{ fontFamily: galmuri.bold }}>
-                제주 바당에서 알이 왐수다!
+                제주 바당에서 알이 왔수다!
               </GalmuriText>
               <GalmuriText size={12} color={wireColor.sub} center>
-                파도에 떠밀려그넹 섬에 도착한 요망진 알이주게.
+                파도에 떠밀려그넹 섬에 도착한 요망진 알이우다.
               </GalmuriText>
             </GuideSpeech>
           </Enter>

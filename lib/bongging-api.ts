@@ -1,4 +1,5 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { File } from 'expo-file-system';
 import { Platform } from 'react-native';
 
 import type { BonggingLocationSource } from '@/lib/bongging-certification';
@@ -202,6 +203,7 @@ async function appendImage(form: FormData, uri: string) {
     form.append('image', new Blob([blob], { type: 'image/jpeg' }), 'bongging.jpg');
     return;
   }
-  // 앱(iOS·안드로이드)은 { uri, name, type } 형태로 넣으면 fetch 가 파일을 읽어 보낸다.
-  form.append('image', { uri, name: 'bongging.jpg', type: 'image/jpeg' } as unknown as Blob);
+  // 앱(iOS·안드로이드)은 Expo fetch 가 File(Blob 형태)만 읽는다. { uri, name, type } 객체를 넣으면
+  // "Unsupported FormDataPart implementation" 으로 실패하고, 화면에는 '인터넷 연결 확인'으로 보인다.
+  form.append('image', new File(uri) as unknown as Blob);
 }

@@ -82,8 +82,8 @@ const ACTIONS: Action[] = [
 /** 홈 나침반 → 펼쳐진 활동 버튼(봉그깅·걷기)까지 이 컴포넌트에서 짚는다 */
 const COMPASS_TOUR = {
   number: 1,
-  title: '나침반을 눌러 봅서',
-  body: '나침반 눌러그넹 봉그깅·걷기 활동 버튼이 펼쳐집니더',
+  title: '나침반 눌러봅서',
+  body: '가치 실천 창이 열렸수다',
 } as const;
 
 const BONG_TOUR = {

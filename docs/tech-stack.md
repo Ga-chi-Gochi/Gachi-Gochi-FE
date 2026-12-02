@@ -53,7 +53,7 @@ Expo SDK 58로 iOS, Android, 웹을 한 코드베이스에서 만듭니다. 진�
 
 ## 외부 서비스
 
-봉그깅 사진 판별은 **@google/genai**로 앱에서 바로 호출합니다. 모델은 `gemini-3.5-flash-lite`이고, 키는 `EXPO_PUBLIC_GEMINI_API_KEY`입니다. 이 값은 웹 번들에 포함되므로 테스트용입니다.
+봉그깅 사진 판별은 **Supabase Edge Functions**(Gachi-Gochi-BE)가 합니다. 앱은 `@supabase/supabase-js`로 화면 없이 익명 로그인한 뒤 긴 변 1280px JPEG로 줄인 사진을 `POST /functions/v1/bongging/certifications`로 보냅니다(`lib/supabase.ts`, `lib/bongging-api.ts`). 서버가 같은·비슷한 사진을 확인하고 Gemini(`gemini-3.5-flash-lite`)로 판별한 뒤 경험치·성장을 돌려줍니다. Gemini 키는 서버에만 있습니다.
 
 ## 배포와 검사
 

@@ -210,12 +210,6 @@ XP가 차면 화산재 연출 후 섬이 넓어집니다 (동쪽 → 서쪽 숲 
 <img src="docs/screenshots/demo/26-explore-select-gochi.png" width="200" alt="보낼 고치 선택" />
 </p>
 
-| 코스 | 시간 | 보상 예시 |
-|------|------|-----------|
-| 작은 오름 | 2시간 | 알 / 억새 |
-| 동백 숲길 | 4시간 | 알 / 동백꽃 |
-| 귤꽃 과수원 | 8시간 | 알 / 귤꽃 |
-
 <p>
 <img src="docs/screenshots/demo/27-explore-tutorial.png" width="200" alt="모험 안내" />
 <img src="docs/screenshots/demo/28-explore-sent.png" width="200" alt="모험 출발" />

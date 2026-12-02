@@ -23,6 +23,7 @@ import {
   exploreCharacterLockReason,
   formatExploreReturnLabel,
   getExploreCharacter,
+  exploreTripDurationMs,
   getExploreCourse,
   getExploreGochi,
   ownedExploreCharacterIds,
@@ -311,7 +312,7 @@ export default function ExploreScreen() {
     try {
       const ok = await startExplore({
         gochiId: selectedCharacter.id,
-        durationMs: selectedCourse.durationMs,
+        durationMs: exploreTripDurationMs(selectedCourse, tutorialScope === 'explore'),
       });
       if (ok) {
         if (tutorialScope === 'explore') {
@@ -675,9 +676,9 @@ export default function ExploreScreen() {
         <TutorialOverlay
           step={3}
           total={EXPLORE_TOUR_TOTAL}
-          title="어디로 보낼까요?"
-          body="시간이 길수록 알을 가져올 확률이 높아져요. 원하는 코스의 선택을 눌러 보세요."
-          hint="코스를 골라 보세요"
+          title="어디로 보낼거우꽈"
+          body="시간이 길수록 알 가져올 확률이 높아짐수다. 원하는 코스 선택 눌러 봅서."
+          hint="코스를 골라 봅서"
           placement="below"
           align="center"
           hole={courseHole ? () => courseHole : undefined}
@@ -691,9 +692,9 @@ export default function ExploreScreen() {
         <TutorialOverlay
           step={4}
           total={EXPLORE_TOUR_TOTAL}
-          title="누구를 보낼까요?"
-          body="성장한 캐릭터일수록 더 긴 코스에 갈 수 있어요. 보낼 캐릭터를 눌러 보세요."
-          hint="캐릭터를 골라 보세요"
+          title="누구를 보낼거우꽈"
+          body="자란 고치일수록 더 긴 코스에 갈 수 이서. 보낼 고치 눌러 봅서."
+          hint="고치를 골라 봅서"
           placement="below"
           align="center"
           hole={characterHole ? () => characterHole : undefined}
@@ -708,8 +709,8 @@ export default function ExploreScreen() {
           step={5}
           total={EXPLORE_TOUR_TOTAL}
           title="모험을 보내 봅서"
-          body="모험 보내기를 누르면 고치가 떠나요. 시간이 지나면 섬으로 돌아와 알을 줄 수 있어요."
-          hint="모험 보내기를 눌러 보세요"
+          body="모험 보내기 눌러그넹 고치가 떠남수다. 시간이 지나민 섬으로 돌아왕 알을 줌수다."
+          hint="모험 보내기를 눌러 봅서"
           placement="above"
           align="center"
           hole={sendHole ? () => sendHole : undefined}
@@ -724,7 +725,7 @@ export default function ExploreScreen() {
           step={7}
           total={EXPLORE_TOUR_TOTAL}
           title="고치가 돌아왔수다!"
-          body="고치가 숲에서 무언가를 찾아왔어요. 다음을 눌러 받아 봅서를 확인해 보세요."
+          body="고치가 숲에서 무언가 찾아왕마씸. 다음 눌러그넹 받아 봅서 확인하주."
           placement="center"
           primary={{
             label: '다음',
@@ -747,8 +748,8 @@ export default function ExploreScreen() {
           step={8}
           total={EXPLORE_TOUR_TOTAL}
           title="받아 봅서!"
-          body="받아 봅서를 누르면 고치가 가져온 걸 확인할 수 있어요."
-          hint="받아 봅서를 눌러 보세요"
+          body="받아 봅서 눌러그넹 고치가 가져온 걸 확인함수다."
+          hint="받아 봅서를 눌러 봅서"
           placement="above"
           align="center"
           hole={claimHole ? () => claimHole : undefined}

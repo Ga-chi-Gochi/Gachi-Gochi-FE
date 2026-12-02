@@ -1,7 +1,15 @@
 import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Platform, Pressable, View } from 'react-native';
+import Animated, {
+  Easing,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { GachiHud, type BakedMenuKey } from '@/components/gachi-ui';
 import { HomeMenuColumn } from '@/components/home-menu-column';
@@ -82,14 +90,58 @@ export function HomeTopIcons({
 }) {
   const { scale } = useResponsive();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuMounted, setMenuMounted] = useState(false);
+  const menuProgress = useSharedValue(0);
+  const menuButtonScale = useSharedValue(1);
+  const menuSlide = scale(16);
 
   const slot = scale(iconSize);
   const menuArt = snapArt(slot, MENU_ART_PIXELS);
 
+  useEffect(() => {
+    if (menuOpen) {
+      setMenuMounted(true);
+      menuProgress.value = withTiming(1, { duration: 240, easing: Easing.out(Easing.cubic) });
+      return;
+    }
+    if (menuProgress.value === 0) {
+      return;
+    }
+    menuProgress.value = withTiming(0, { duration: 170, easing: Easing.in(Easing.cubic) }, (finished) => {
+      if (finished) {
+        runOnJS(setMenuMounted)(false);
+      }
+    });
+  }, [menuOpen, menuProgress]);
+
+  const menuStyle = useAnimatedStyle(() => ({
+    opacity: menuProgress.value,
+    transform: [{ translateX: (1 - menuProgress.value) * menuSlide }],
+  }));
+  const menuButtonStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: menuButtonScale.value }],
+  }));
+
+  const popMenuButton = () => {
+    menuButtonScale.value = withSequence(
+      withTiming(0.9, { duration: 80, easing: Easing.out(Easing.quad) }),
+      withTiming(1, { duration: 150, easing: Easing.out(Easing.cubic) }),
+    );
+  };
+
   const toggleMenu = () => {
     // 메뉴는 클릭 소리 (나침반만 뽀잉 열고 닫기 짝)
     playSound('ui-tap');
+    popMenuButton();
     setMenuOpen((open) => !open);
+  };
+
+  const closeMenu = () => {
+    if (!menuOpen) {
+      return;
+    }
+    playSound('ui-close');
+    setMenuOpen(false);
   };
 
   const pick = (key: BakedMenuKey) => {
@@ -121,6 +173,15 @@ export function HomeTopIcons({
   };
 
   return (
+    <>
+    {menuOpen ? (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="메뉴 닫기"
+        onPress={closeMenu}
+        style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 9 }}
+      />
+    ) : null}
     <View
       pointerEvents="box-none"
       style={{
@@ -134,33 +195,39 @@ export function HomeTopIcons({
         alignItems: 'flex-start',
         gap: scale(MENU_SIDE_GAP),
       }}>
-      {menuOpen ? <HomeMenuColumn onSelect={pick} /> : null}
+      {menuMounted ? (
+        <Animated.View pointerEvents={menuOpen ? 'auto' : 'none'} style={menuStyle}>
+          <HomeMenuColumn onSelect={pick} />
+        </Animated.View>
+      ) : null}
       <View style={{ gap: scale(iconGap) }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={menuOpen ? '메뉴 닫기' : '메뉴'}
-          accessibilityState={{ expanded: menuOpen }}
-          onPress={toggleMenu}
-          hitSlop={4}
-          style={({ pressed }) => ({
-            width: slot,
-            height: slot,
-            alignItems: 'center',
-            justifyContent: 'center',
-            opacity: pressed ? 0.75 : 1,
-          })}>
-          <PixelAligned>
-            <Image
-              source={
-                menuOpen
-                  ? require('@/assets/ui/buttons/btn-square-close.png')
-                  : require('@/assets/ui/buttons/btn-square-menu.png')
-              }
-              style={{ width: menuArt, height: menuArt, ...crispStyle }}
-              contentFit="fill"
-            />
-          </PixelAligned>
-        </Pressable>
+        <Animated.View style={menuButtonStyle}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={menuOpen ? '메뉴 닫기' : '메뉴'}
+            accessibilityState={{ expanded: menuOpen }}
+            onPress={toggleMenu}
+            hitSlop={4}
+            style={({ pressed }) => ({
+              width: slot,
+              height: slot,
+              alignItems: 'center',
+              justifyContent: 'center',
+              opacity: pressed ? 0.75 : 1,
+            })}>
+            <PixelAligned>
+              <Image
+                source={
+                  menuOpen
+                    ? require('@/assets/ui/buttons/btn-square-close.png')
+                    : require('@/assets/ui/buttons/btn-square-menu.png')
+                }
+                style={{ width: menuArt, height: menuArt, ...crispStyle }}
+                contentFit="fill"
+              />
+            </PixelAligned>
+          </Pressable>
+        </Animated.View>
         <View style={{ gap: scale(iconGap) }}>
           <Pressable
             accessibilityRole="button"
@@ -200,6 +267,7 @@ export function HomeTopIcons({
         </View>
       </View>
     </View>
+    </>
   );
 }
 

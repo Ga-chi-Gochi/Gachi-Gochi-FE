@@ -25,7 +25,14 @@ export type GameState = {
   noticeEgg?: boolean;
   /** level·character 는 모험 보내기에서 고른 고치. 탐험 중에만 숲 애니로 보인다 */
   /** found: 탐험 시간이 끝남 → 찾기(폭죽) 장면, 보상 창을 닫을 때까지 물건을 이고 기다림 */
-  explore: { level: number; character?: 'adult' | 'juvenile'; found?: boolean } | null;
+  /** startedAt·endsAt: 숲에 들어간 뒤의 타이머. 바는 이 시각으로 숲 위에 그린다 */
+  explore: {
+    level: number;
+    character?: 'adult' | 'juvenile';
+    found?: boolean;
+    startedAt?: number;
+    endsAt?: number;
+  } | null;
   wear?: { back: string[]; front: string[]; face?: string; seat?: string };
 };
 

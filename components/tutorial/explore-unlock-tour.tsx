@@ -84,7 +84,7 @@ export function ExploreUnlockTour({
         step={1}
         total={EXPLORE_TOUR_TOTAL}
         title="탐험이 열렸수다!"
-        body="서쪽 숲으로 고치를 보내 알을 찾을 수 있어요. 코스와 캐릭터를 고르면 모험이 시작돼요."
+        body="서쪽 숲으로 고치 보내그넹 알을 찾을 수 이서. 코스랑 캐릭터 고르민 모험이 시작됨수다."
         placement="center"
         primary={{
           label: '다음',
@@ -105,8 +105,8 @@ export function ExploreUnlockTour({
         step={2}
         total={EXPLORE_TOUR_TOTAL}
         title="숲을 눌러 봅서"
-        body="섬 북서쪽 풀숲을 누르면 코스와 캐릭터를 고르는 화면으로 가요."
-        hint="풀숲을 눌러 보세요"
+        body="섬 북서쪽 풀숲 눌러그넹 코스랑 캐릭터 고르는 화면으로 감수다."
+        hint="풀숲을 눌러 봅서"
         placement="below"
         align="start"
         hole={() => forestHole}
@@ -123,9 +123,9 @@ export function ExploreUnlockTour({
         key="explore-progress"
         step={6}
         total={EXPLORE_TOUR_TOTAL}
-        title="모험이 진행 중이에요"
-        body="풀숲 위에 남은 시간이 보여요. 시간이 끝나면 고치가 돌아와요."
-        hint="다음을 눌러 보세요"
+        title="모험이 진행 중입주"
+        body="이번만은 귤새가 힘 좀 썼수다. 풀숲 위 시간 끝나민 금방 돌아왕마씸."
+        hint="다음을 눌러 봅서"
         placement="below"
         align="start"
         hole={() => forestHole}
@@ -146,7 +146,7 @@ export function ExploreUnlockTour({
         step={7}
         total={EXPLORE_TOUR_TOTAL}
         title="고치가 돌아왔수다!"
-        body="고치가 숲에서 무언가를 찾아왔어요. 다음을 누르면 숲 위 안내에서 받을 수 있어요."
+        body="고치가 숲에서 무언가 찾아왕마씸. 다음 눌러그넹 숲 위 안내에서 받을 수 이서."
         placement="center"
         primary={{
           label: '다음',
@@ -173,8 +173,8 @@ export function ExploreUnlockTour({
       step={8}
       total={EXPLORE_TOUR_TOTAL}
       title="받아 봅서!"
-      body="숲 위 안내의 받아 봅서를 누르면 고치가 가져온 걸 확인할 수 있어요."
-      hint="말풍선의 받아 봅서를 눌러 보세요"
+      body="숲 위 안내의 받아 봅서 눌러그넹 고치가 가져온 걸 확인함수다."
+      hint="말풍선의 받아 봅서를 눌러 봅서"
       placement="below"
       align="start"
       hole={() => bubbleHole}

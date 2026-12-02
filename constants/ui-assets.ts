@@ -85,7 +85,7 @@ export const uiBongging = {
   limitBadge: require('@/assets/ui/bongging/bong-limit.png'),
   photoFrame: require('@/assets/ui/bongging/bong-photo-frame.png'),
   photoFrameSmall: require('@/assets/ui/bongging/bong-photo-frame-small.png'),
-  /** '찰칵!' 딱지 (bong-photo-frame.png 오른쪽 아래 딱지만 떼어 낸 86×36, 배경 투명) */
+  /** '찰칵!' 딱지 (피그마 컴포넌트 bong-snap-tag 를 4배로 내보낸 344×144, 배경 투명. 도트 1칸 = 8px) */
   snapTag: require('@/assets/ui/bongging/bong-snap-tag.png'),
   popupFail: require('@/assets/ui/bongging/bong-popup-fail.png'),
   popupLimit: require('@/assets/ui/bongging/bong-popup-limit.png'),

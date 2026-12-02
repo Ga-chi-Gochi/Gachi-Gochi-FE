@@ -129,7 +129,7 @@ export function TutorialOverlay({
                         ? '언제든 메뉴에서 다시 볼 수 있어요.'
                         : `끝까지 보민 귤 ${TUTORIAL_REWARD_COINS}개 줘마씀. 넘어가도 메뉴서 또다시 볼 수는 있수다.`}
                     </GalmuriText>
-                    <GuideChoices large={false} left="건너뛰기" right="계속 보기" onLeft={onSkip} onRight={() => setConfirming(false)} />
+                    <GuideChoices large={false} left="넘어가게" right="봉그게" onLeft={onSkip} onRight={() => setConfirming(false)} />
                   </>
                 ) : (
                   <>
@@ -151,7 +151,7 @@ export function TutorialOverlay({
                       </View>
                     ) : null}
                     {primary ? <WireButton label={primary.label} disabled={primary.disabled} size="stretch" onPress={primary.onPress} /> : null}
-                    <WireButton tone="beige" label="건너뛰기" size="stretch" onPress={() => setConfirming(true)} />
+                    <WireButton tone="beige" label="넘어가게" size="stretch" onPress={() => setConfirming(true)} />
                   </>
                 )}
               </GuideSpeech>

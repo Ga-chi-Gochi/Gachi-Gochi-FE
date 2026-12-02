@@ -23,6 +23,13 @@ import { goIslandHome } from '@/lib/go-island-home';
 import { playSound } from '@/lib/sound';
 
 const pixelImageStyle = Platform.OS === 'web' ? ({ imageRendering: 'pixelated' } as const) : undefined;
+
+// 사진 틀 그림(bong-photo-frame.png, 240×240)은 가운데 창이 비어 있지 않고 와이어프레임 예시 그림(바다·병·캔)으로 채워져 있다.
+// 그래서 실제 사진을 틀 위 '창' 자리에 올리고, 그 위에 '찰칵!' 딱지 요소(bong-snap-tag.png)를 붙인다.
+// 좌표는 틀 그림 픽셀 기준 (창 = 안쪽 검은 선 안, 딱지 = 원래 틀 그림에 있던 자리)
+const FRAME_ART = 240;
+const FRAME_WINDOW = { x: 12, y: 10, w: 214, h: 212 };
+const FRAME_SNAP_TAG = { x: 140, y: 180, w: 86, h: 36 };
 const CREAM_BG = gachiUi.cream;
 
 type Recognition = { verification: BonggingVerification } | { error: unknown };
@@ -346,7 +353,7 @@ function ConfirmPanel({
 }) {
   const { scale, width } = useResponsive();
   const frame = Math.min(scale(240), width - scale(64));
-  const inner = frame * (196 / 240);
+  const k = frame / FRAME_ART;
   const bubbleW = Math.min(scale(220), width - scale(64));
 
   return (
@@ -368,13 +375,36 @@ function ConfirmPanel({
           alignItems: 'center',
           justifyContent: 'center',
         }}>
-        <Image source={photo} style={{ width: inner, height: inner, borderRadius: scale(4) }} contentFit="cover" />
         <Image
           source={uiBongging.photoFrame}
           style={{
             position: 'absolute',
             width: frame,
             height: frame,
+            ...pixelImageStyle,
+          }}
+          contentFit="contain"
+        />
+        <Image
+          source={photo}
+          style={{
+            position: 'absolute',
+            left: FRAME_WINDOW.x * k,
+            top: FRAME_WINDOW.y * k,
+            width: FRAME_WINDOW.w * k,
+            height: FRAME_WINDOW.h * k,
+          }}
+          contentFit="cover"
+        />
+        <Image
+          source={uiBongging.snapTag}
+          accessible={false}
+          style={{
+            position: 'absolute',
+            left: FRAME_SNAP_TAG.x * k,
+            top: FRAME_SNAP_TAG.y * k,
+            width: FRAME_SNAP_TAG.w * k,
+            height: FRAME_SNAP_TAG.h * k,
             ...pixelImageStyle,
           }}
           contentFit="contain"

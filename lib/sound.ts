@@ -1,5 +1,6 @@
 // 효과음·배경음 (임시 테스트용).
-// 소리 파일은 음악 툴(together/prototype/music-studio)에서 만든 것: BGM = 8차 G2(악기판), 효과음 = 각 순간의 1번 후보.
+// 소리 파일은 음악 툴(together/prototype/music-studio)에서 만든 것: BGM = 12차 G2-2 64마디판(1~32마디는 8차 G2 와 같고 33~64마디 추가,
+// 104BPM · 147.7초, 끝→처음 그대로 반복), 효과음 = 각 순간의 1번 후보.
 // 한곳에서만 재생해서 크기·쿨다운·켜고 끄기를 맞춘다. 화면 코드에서는 playSound('ui-tap') 처럼만 부른다.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
